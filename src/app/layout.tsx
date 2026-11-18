@@ -58,6 +58,7 @@ window.__env = {
             {children}
           </ToastProvider>
         </ThemeProvider>
+        <Analytics />
         <script dangerouslySetInnerHTML={{ __html: `
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
