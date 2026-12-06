@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+import './app-experience.css'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import { ToastProvider } from '@/components/Toast'
 import { Analytics } from '@vercel/analytics/next'
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#F7F3ED',
+  themeColor: '#0B0B0B',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -41,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   var d=document.documentElement;
   var resolved=dark?'dark':'light';
   d.setAttribute('data-theme',resolved);
-  d.style.colorScheme=resolved;
+  d.style.colorScheme='dark';
 })();`}}/>
         {/* Inject public env into window for client-side libs */}
         <script dangerouslySetInnerHTML={{ __html: `

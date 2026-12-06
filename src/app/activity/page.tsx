@@ -671,7 +671,7 @@ export default function ActivityPage() {
         <span aria-hidden="true" style={{ color: 'var(--muted)' }}>›</span>
       </button>
 
-      {selectedSession && <div onMouseDown={event => event.target === event.currentTarget && setSelectedSession(null)} style={{ position: 'fixed', inset: 0, zIndex: 1200, display: 'grid', placeItems: 'center', padding: 18, background: 'rgba(15,23,42,.5)' }}>
+      {selectedSession && <div onMouseDown={event => event.target === event.currentTarget && setSelectedSession(null)} style={{ position: 'fixed', inset: 0, zIndex: 1200, display: 'grid', placeItems: 'center', padding: 18, background: 'rgba(0,0,0,.64)' }}>
         <section role="dialog" aria-modal="true" aria-labelledby="session-detail-title" className="card" style={{ width: '100%', maxWidth: 430, maxHeight: '85dvh', overflowY: 'auto' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'start' }}>
             <div><p style={{ color: 'var(--primary)', fontSize: 10, fontWeight: 800, letterSpacing: '.1em' }}>SAVED ACTIVITY</p><h2 id="session-detail-title" style={{ marginTop: 4, textTransform: 'capitalize' }}>{selectedSession.activity_type}</h2></div>

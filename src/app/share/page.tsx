@@ -19,7 +19,7 @@ export default function SharePage() {
     caramel: { from: 'var(--primary-dark)', to: 'var(--primary)', text: 'var(--primary-contrast)', accent: 'rgba(255,255,255,0.2)' },
     espresso: { from: 'var(--espresso)', to: 'var(--cocoa)', text: 'var(--on-dark-brand)', accent: 'rgba(255,255,255,0.1)' },
     taupe: { from: 'var(--primary)', to: 'var(--primary-light)', text: 'var(--primary-contrast)', accent: 'rgba(255,255,255,0.2)' },
-    beige: { from: 'var(--beige)', to: 'var(--taupe)', text: 'var(--on-light-brand)', accent: 'rgba(26,18,14,0.1)' },
+    beige: { from: 'var(--beige)', to: 'var(--taupe)', text: 'var(--on-light-brand)', accent: 'rgba(0,0,0,0.1)' },
   }
 
   useEffect(() => { load() }, [])

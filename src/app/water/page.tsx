@@ -116,7 +116,7 @@ export default function WaterPage() {
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0 20px 24px' }}>
         <div style={{ position: 'relative', width: 120, height: 120, marginBottom: 20 }}>
           <svg width="120" height="120" viewBox="0 0 120 120">
-            <circle cx="60" cy="60" r="50" fill="none" stroke="var(--card3)" strokeWidth="10"/>
+            <circle cx="60" cy="60" r="50" fill="none" stroke="var(--color-dark-gray)" strokeWidth="10"/>
             <circle cx="60" cy="60" r="50" fill="none" stroke={wc} strokeWidth="10" strokeLinecap="round"
               strokeDasharray={`${2*Math.PI*50}`} strokeDashoffset={2*Math.PI*50*(1-pct)}
               style={{ transformOrigin:'60px 60px', transform:'rotate(-90deg)', transition:'stroke-dashoffset 0.8s ease' }}/>
@@ -133,7 +133,7 @@ export default function WaterPage() {
               <path d={`M20 10 L10 ${GH-10} Q10 ${GH} 20 ${GH} L${GW-20} ${GH} Q${GW-10} ${GH} ${GW-10} ${GH-10} L${GW-20} 10 Z`}/>
             </clipPath>
           </defs>
-          <path d={`M20 10 L10 ${GH-10} Q10 ${GH} 20 ${GH} L${GW-20} ${GH} Q${GW-10} ${GH} ${GW-10} ${GH-10} L${GW-20} 10 Z`} fill="var(--card2)" stroke="var(--card3)" strokeWidth="2"/>
+          <path d={`M20 10 L10 ${GH-10} Q10 ${GH} 20 ${GH} L${GW-20} ${GH} Q${GW-10} ${GH} ${GW-10} ${GH-10} L${GW-20} 10 Z`} fill="var(--card2)" stroke="var(--color-dark-gray)" strokeWidth="2"/>
           <g clipPath="url(#cup-clip)">
             {pct > 0 && <>
               <rect x="10" y={fillY+10} width={GW-20} height={Math.max(0,fillH)} fill={wc} opacity="0.75"

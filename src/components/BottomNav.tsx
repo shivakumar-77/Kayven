@@ -137,7 +137,7 @@ const QUICK_LOG_ACTIONS = [
 
 function QuickLogDialog({ dialogRef, onClose, onSelect }) {
   return (
-    <div onMouseDown={event => event.target === event.currentTarget && onClose()} style={{ position:'fixed', inset:0, zIndex:1100, display:'flex', alignItems:'flex-end', justifyContent:'center', padding:16, background:'rgba(15, 23, 42, 0.48)' }}>
+    <div onMouseDown={event => event.target === event.currentTarget && onClose()} style={{ position:'fixed', inset:0, zIndex:1100, display:'flex', alignItems:'flex-end', justifyContent:'center', padding:16, background:'rgba(0, 0, 0, 0.64)' }}>
       <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="quick-log-title" style={{ width:'100%', maxWidth:430, maxHeight:'min(80dvh, 560px)', overflowY:'auto', padding:'20px 18px calc(18px + env(safe-area-inset-bottom, 0px))', borderRadius:24, background:'var(--card)', boxShadow:'0 18px 60px rgba(0,0,0,0.24)' }}>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:16 }}>
           <div>

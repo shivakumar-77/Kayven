@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { RETURNING_USER_COOKIE } from '@/lib/onboarding'
 
-const PROTECTED = ['/dashboard', '/log', '/profile', '/progress', '/water', '/calories', '/bmi', '/calorie-calc']
+const PROTECTED = [
+  '/activity', '/blood', '/bmi', '/calorie-calc', '/calories', '/coach', '/dashboard',
+  '/insights', '/log', '/meal-plan', '/measurements', '/notifications', '/profile',
+  '/progress', '/share', '/sleep', '/subscription', '/supplements', '/water', '/weight', '/workout',
+]
 const RAZORPAY_PAYMENT_ROUTES = ['/api/create-order', '/api/verify-payment']
 
 export function middleware(request: NextRequest) {
@@ -36,7 +41,17 @@ export function middleware(request: NextRequest) {
       .find(c => c.name.includes('supabase-auth') || c.name.includes('sb-'))
       ?.value
 
-  if (PROTECTED.some(p => pathname.startsWith(p)) && !authToken) {
+  if (authToken) {
+    response.cookies.set(RETURNING_USER_COOKIE, '1', {
+      httpOnly: false,
+      secure: request.nextUrl.protocol === 'https:',
+      sameSite: 'lax',
+      maxAge: 60 * 60 * 24 * 365 * 5,
+      path: '/',
+    })
+  }
+
+  if (PROTECTED.some(p => pathname === p || pathname.startsWith(`${p}/`)) && !authToken) {
     console.log(`[Middleware] No auth token for protected route: ${pathname}`)
     return NextResponse.redirect(new URL('/auth', request.url))
   }

@@ -98,7 +98,7 @@ export default function BarcodeScanner({ onResult }) {
 
       {mode === 'scanning' && (
         <div>
-          <div style={{ position: 'relative', borderRadius: 20, overflow: 'hidden', background: '#000', marginBottom: 14 }}>
+          <div style={{ position: 'relative', borderRadius: 20, overflow: 'hidden', background: 'var(--color-primary-black)', marginBottom: 14 }}>
             <video ref={videoRef} muted playsInline style={{ width: '100%', height: 280, objectFit: 'cover', display: 'block' }} />
             <div className="scan-line" />
             <div className="scan-corner sc-tl" /><div className="scan-corner sc-tr" />

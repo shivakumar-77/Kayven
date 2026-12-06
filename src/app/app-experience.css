@@ -1,0 +1,369 @@
+.kayven-dashboard-screen .card,
+.kayven-nutrition-screen .card,
+.kayven-billing-screen .card {
+  border-color: color-mix(in srgb, var(--taupe) 20%, var(--border));
+  box-shadow: 0 8px 26px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.06);
+}
+
+.kayven-dashboard-screen > div:first-of-type {
+  border-radius: 0 0 18px 18px;
+}
+
+.kayven-dashboard-screen .kayven-dashboard-hero {
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--beige) 20%, transparent), transparent 62%),
+    var(--card);
+  border-color: color-mix(in srgb, var(--taupe) 28%, var(--border));
+}
+
+.kayven-dashboard-screen .qa-row {
+  min-height: 64px;
+}
+
+.kayven-nutrition-heading {
+  margin: 6px 0 17px;
+}
+
+.kayven-nutrition-kicker {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.kayven-nutrition-heading h1 {
+  margin: 5px 0 3px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 32px;
+  font-weight: 500;
+  letter-spacing: -.055em;
+}
+
+.kayven-nutrition-heading p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.kayven-nutrition-summary {
+  margin-bottom: 18px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, var(--taupe) 26%, var(--border));
+  border-radius: 21px;
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--beige) 24%, transparent), transparent 52%),
+    var(--card);
+  box-shadow: 0 10px 28px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.06);
+}
+
+.kayven-nutrition-summary__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.kayven-nutrition-summary__top > div > span {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .11em;
+}
+
+.kayven-nutrition-summary__top strong {
+  display: block;
+  margin-top: 6px;
+  color: var(--text);
+  font-size: 27px;
+  letter-spacing: -.055em;
+  font-variant-numeric: tabular-nums;
+}
+
+.kayven-nutrition-summary__top strong small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0;
+}
+
+.kayven-nutrition-summary__top > span {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.kayven-nutrition-summary__macros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 15px;
+  padding-top: 13px;
+  border-top: 1px solid var(--border);
+}
+
+.kayven-nutrition-summary__macros > div {
+  display: grid;
+  grid-template-columns: 8px auto;
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+}
+
+.kayven-nutrition-summary__macros > div > span:nth-child(2) {
+  font-size: 14px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.kayven-nutrition-summary__macros small {
+  grid-column: 2;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.kayven-nutrition-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.kayven-nutrition-dot.protein { background: var(--caramel); }
+.kayven-nutrition-dot.carbs { background: var(--taupe); }
+.kayven-nutrition-dot.fats { background: var(--charcoal); }
+
+.kayven-nutrition-meal-groups {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.kayven-nutrition-meal-groups > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+.kayven-nutrition-meal-groups small {
+  margin-left: 4px;
+  color: var(--muted);
+}
+
+.kayven-nutrition-meal-groups b {
+  color: var(--text);
+  font-size: 11px;
+}
+
+.kayven-nutrition-controls {
+  scrollbar-width: none;
+}
+
+.kayven-nutrition-controls::-webkit-scrollbar { display: none; }
+
+.kayven-nutrition-controls > button {
+  min-height: 44px;
+  border-radius: 99px !important;
+}
+
+.kayven-billing-screen .kayven-billing-content > header {
+  padding: 21px 0 19px;
+}
+
+.kayven-billing-screen .kayven-billing-content > header > p:first-child {
+  color: var(--taupe) !important;
+  font-size: 10px !important;
+  letter-spacing: .15em !important;
+}
+
+.kayven-billing-screen .kayven-billing-content > header h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 500 !important;
+  letter-spacing: -.055em !important;
+}
+
+.kayven-billing-screen .kayven-billing-content > header > p:last-child {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 15px;
+}
+
+.kayven-billing-screen .kayven-billing-toggle {
+  border-radius: 99px !important;
+  background: color-mix(in srgb, var(--card2) 76%, transparent) !important;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.32);
+}
+
+.kayven-billing-screen .kayven-billing-toggle button {
+  border-radius: 99px !important;
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.kayven-billing-screen .kayven-billing-toggle button[aria-pressed="true"] {
+  background: var(--card) !important;
+  color: var(--text) !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+
+.kayven-billing-screen .kayven-plan-card {
+  border-radius: 20px;
+  background: var(--card);
+}
+
+.kayven-billing-screen .kayven-plan-card--featured {
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--beige) 20%, transparent), transparent 60%),
+    var(--card);
+}
+
+.kayven-billing-screen .kayven-addons-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid color-mix(in srgb, var(--taupe) 29%, var(--border));
+  border-radius: 20px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--card2) 72%, var(--card)), var(--card));
+}
+
+.kayven-addons-entry__eyebrow {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.kayven-addons-entry h2 {
+  margin: 5px 0 4px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -.03em;
+}
+
+.kayven-addons-entry p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.kayven-addons-entry__link {
+  display: inline-flex;
+  min-height: 44px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px;
+  border-radius: 99px;
+  background: var(--primary);
+  color: var(--primary-contrast);
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.kayven-addons-entry__link:hover {
+  box-shadow: 0 5px 16px var(--primary-glow);
+}
+
+.kayven-addons-entry__link:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.kayven-addons-page {
+  min-height: 100dvh;
+  padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+  background:
+    radial-gradient(ellipse at 90% 0%, color-mix(in srgb, var(--beige) 17%, transparent), transparent 35%),
+    var(--surface);
+}
+
+.kayven-addons-content {
+  width: min(100% - 32px, 980px);
+  margin: 0 auto;
+  padding: 17px 0 28px;
+}
+
+.kayven-addons-heading { margin: 6px 0 18px; }
+.kayven-addons-heading > span { color: var(--taupe); font-size: 10px; font-weight: 800; letter-spacing: .14em; }
+.kayven-addons-heading h1 { margin: 7px 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(29px, 5vw, 42px); font-weight: 500; letter-spacing: -.055em; }
+.kayven-addons-heading p { margin: 0; color: var(--muted); line-height: 1.55; }
+
+.kayven-addons-regional-note {
+  width: fit-content;
+  margin: 0 0 24px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--card);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.kayven-addons-category { margin-top: 22px; }
+.kayven-addons-category h2 { margin: 0 0 10px; font-family: Georgia, "Times New Roman", serif; font-size: 20px; font-weight: 500; }
+.kayven-addons-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+.kayven-addon-card {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: start;
+  gap: 11px;
+  padding: 15px;
+  border: 1px solid color-mix(in srgb, var(--taupe) 22%, var(--border));
+  border-radius: 17px;
+  background: var(--card);
+  box-shadow: 0 6px 18px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.06);
+}
+
+.kayven-addon-card__icon { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 13px; background: var(--card2); color: var(--primary); }
+.kayven-addon-card__icon svg { width: 20px; height: 20px; }
+.kayven-addon-card__body { min-width: 0; }
+.kayven-addon-card h3 { margin: 1px 0 0; font-size: 14px; font-weight: 750; line-height: 1.35; }
+.kayven-addon-card__body > p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+.kayven-addon-card__price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px; margin-top: 9px; }
+.kayven-addon-card__price strong { font-size: 18px; letter-spacing: -.035em; }
+.kayven-addon-card__price span { color: var(--muted); font-size: 11px; }
+.kayven-addon-card__availability { grid-column: 2; color: var(--orange); font-size: 11px; font-weight: 700; }
+
+.kayven-addons-disclosure {
+  margin-top: 22px;
+  padding: 17px;
+  border: 1px solid color-mix(in srgb, var(--taupe) 26%, var(--border));
+  border-radius: 17px;
+  background: var(--card2);
+  color: var(--text-2);
+}
+.kayven-addons-disclosure strong { color: var(--text); font-size: 13px; }
+.kayven-addons-disclosure p { margin: 7px 0 0; font-size: 12px; line-height: 1.55; }
+
+.kayven-addons-page a:focus-visible,
+.kayven-billing-screen button:focus-visible,
+.kayven-billing-screen a:focus-visible,
+.kayven-nutrition-screen button:focus-visible,
+.kayven-nutrition-screen input:focus-visible,
+.kayven-dashboard-screen button:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+
+@media (max-width: 520px) {
+  .kayven-billing-screen .kayven-addons-entry { align-items: flex-start; flex-direction: column; }
+  .kayven-addons-grid { grid-template-columns: minmax(0,1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kayven-dashboard-screen *,
+  .kayven-nutrition-screen *,
+  .kayven-billing-screen *,
+  .kayven-addons-page * {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}

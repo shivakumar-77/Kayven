@@ -1,7 +1,19 @@
 import { NextResponse } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
-import { isMissingOnboardingSchema, safeReturnPath } from '@/lib/onboarding'
+import { isMissingOnboardingSchema, RETURNING_USER_COOKIE, safeReturnPath } from '@/lib/onboarding'
+
+function redirectAuthenticatedUser(destination: URL) {
+  const response = NextResponse.redirect(destination)
+  response.cookies.set(RETURNING_USER_COOKIE, '1', {
+    httpOnly: false,
+    secure: destination.protocol === 'https:',
+    sameSite: 'lax',
+    maxAge: 60 * 60 * 24 * 365 * 5,
+    path: '/',
+  })
+  return response
+}
 
 export async function GET(req) {
   const { searchParams, origin } = new URL(req.url)
@@ -75,10 +87,12 @@ export async function GET(req) {
         const errorCode = isMissingOnboardingSchema(profileError) ? 'profile_schema_missing' : 'profile_check_failed'
         return NextResponse.redirect(new URL(`${origin}/auth?error=${errorCode}`))
       }
-      const destination = profile?.onboarding_completed_at
+      const destination = requestedNext === '/onboarding/complete'
+        ? requestedNext
+        : profile?.onboarding_completed_at
         ? (requestedNext && requestedNext !== '/onboarding' ? requestedNext : '/dashboard')
-        : `/onboarding?next=${encodeURIComponent(requestedNext && requestedNext !== '/onboarding' ? requestedNext : '/dashboard')}`
-      return NextResponse.redirect(new URL(destination, origin))
+        : '/dashboard'
+      return redirectAuthenticatedUser(new URL(destination, origin))
     } else {
       console.warn('[Auth Callback] Code exchanged but no session returned')
       const params = new URLSearchParams({

@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { markReturningUser } from '@/lib/onboarding'
 import BottomNav from '@/components/BottomNav'
 import { SettingsIcon, BellIcon, LockIcon, TargetIcon, ScaleIcon, MeasureIcon, ShareIcon, BMIIcon, CalcIcon, SunIcon, MoonIcon, AutoIcon, FireIcon, ChartDownIcon, MuscleIcon, LogoutIcon, WaterIcon, SaladIcon, TrophyIcon, CheckIcon, SunriseIcon } from '@/lib/icons'
 import { PageLoader } from '@/components/Skeleton'
@@ -778,7 +779,7 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <button onClick={async()=>{await supabase.auth.signOut();router.replace('/auth')}} className="tap-scale" style={{ width:'100%', padding:'14px 16px', borderRadius:14, background:'var(--red-bg)', border:'1px solid var(--border)', color:'var(--red)', fontWeight:700, fontSize:15, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
+          <button onClick={async()=>{markReturningUser();await supabase.auth.signOut();router.replace('/auth')}} className="tap-scale" style={{ width:'100%', padding:'14px 16px', borderRadius:14, background:'var(--red-bg)', border:'1px solid var(--border)', color:'var(--red)', fontWeight:700, fontSize:15, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
             <LogoutIcon size={18} color="var(--red)"/>
             Log out
           </button>

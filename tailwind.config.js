@@ -4,12 +4,12 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        espresso: 'var(--espresso)',
-        cocoa: 'var(--cocoa)',
-        caramel: 'var(--caramel)',
-        taupe: 'var(--taupe)',
-        beige: 'var(--beige)',
-        charcoal: 'var(--charcoal)',
+        'primary-black': 'var(--color-primary-black)',
+        'secondary-black': 'var(--color-secondary-black)',
+        'dark-gray': 'var(--color-dark-gray)',
+        'medium-gray': 'var(--color-medium-gray)',
+        'light-gray': 'var(--color-light-gray)',
+        white: 'var(--color-white)',
         primary: 'var(--primary)',
         'primary-light': 'var(--primary-light)',
         'primary-dark': 'var(--primary-dark)',

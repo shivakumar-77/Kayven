@@ -39,6 +39,10 @@ function fallbackAction(profile: any, logs: any[], waterMl: number): Action {
   const caloriesRemaining = calorieTarget - calories
   const overallOnTrack = calories >= calorieTarget * 0.75 && calories <= calorieTarget * 1.05 && protein >= proteinTarget * 0.85 && (waterTarget <= 0 || waterMl >= waterTarget * 0.8)
 
+  const starterWorkout = profile?.onboarding_data?.recommendations?.workout
+  if (!logs.length && typeof starterWorkout?.title === 'string') {
+    return { actionType:'WORKOUT_START', priority:0.8, title:starterWorkout.title, message:starterWorkout.description, suggestedAction:'Your first session is ready when you are.', destination:'/workout' }
+  }
   if (!logs.length) return { actionType:'LOG_MEAL', priority:0.8, title:'Log your next meal', message:'Nothing has been logged today yet.', suggestedAction:'Start with your next meal or snack.', destination:'/log' }
   if (waterTarget > 0 && waterMl < waterTarget * 0.6) return { actionType:'HYDRATION', priority:0.84, title:'Top up your hydration', message:`You have logged ${Math.round(waterMl)}ml of your ${Math.round(waterTarget)}ml water target today.`, suggestedAction:`Drink about ${Math.round(waterTarget - waterMl)}ml more today.`, destination:'/water' }
   if (proteinRemaining >= 25 && caloriesRemaining >= 150) return { actionType:'PROTEIN', priority:0.72, title:'Close your protein gap', message:`You are about ${Math.round(proteinRemaining)}g short of your protein target today.`, suggestedAction:`Log a protein-focused meal within your remaining ${Math.round(caloriesRemaining)} calories.`, destination:'/log' }
@@ -53,7 +57,7 @@ export default function NextBestActionCard({ profile, logs, waterMl }: Props) {
   const [action, setAction] = useState<Action | null>(null)
   const [loading, setLoading] = useState(true)
   const fingerprint = JSON.stringify({
-    profile: { cal: profile?.cal_target, protein: profile?.protein_target, water: profile?.water_goal },
+    profile: { cal: profile?.cal_target, protein: profile?.protein_target, water: profile?.water_goal, workout: profile?.onboarding_data?.recommendations?.workout },
     logs: logs.map(log => [log.id, log.cal, log.protein, log.carb, log.fat]),
     waterMl
   })
@@ -77,7 +81,8 @@ export default function NextBestActionCard({ profile, logs, waterMl }: Props) {
         if (!response.ok) throw new Error('Recommendation unavailable')
         const data = await response.json()
         if (!cancelled) {
-          const nextAction = data.state?.action || localFallback
+          const agentAction = data.state?.action
+          const nextAction = !agentAction || agentAction.actionType === 'NONE' ? localFallback : agentAction
           sessionCache.set(fingerprint, nextAction)
           setAction(nextAction.actionType === 'NONE' ? null : nextAction)
           localStorage.setItem(`${STORAGE_KEY}:${fingerprint}`, JSON.stringify({ action: nextAction, expiresAt: Date.now() + COOLDOWN_MS }))

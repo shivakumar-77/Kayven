@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { clearLocalOnboardingDraft, hasReturningUserMarker, LAST_ONBOARDING_STEP, loadLocalOnboardingDraft, markReturningUser } from '@/lib/onboarding'
 
 export default function Page() {
   const router = useRouter()
@@ -20,8 +21,9 @@ export default function Page() {
             setTimeout(() => setRetryCount(r => r + 1), 500 * (retryCount + 1))
             return
           }
-          router.replace('/auth')
+          router.replace(hasReturningUserMarker() ? '/auth' : '/onboarding')
         } else if (data.session) {
+          markReturningUser()
           const { data: profile, error: profileError } = await supabase
             .from('profiles')
             .select('onboarding_completed_at')
@@ -29,19 +31,27 @@ export default function Page() {
             .maybeSingle()
           if (profileError) {
             console.error('[Home] Profile completion check failed', { code: profileError.code || 'unknown' })
-            router.replace('/onboarding?next=%2Fdashboard')
+            router.replace('/dashboard')
           } else {
-            router.replace(profile?.onboarding_completed_at ? '/dashboard' : '/onboarding?next=%2Fdashboard')
+            const draft = loadLocalOnboardingDraft()
+            if (profile?.onboarding_completed_at) {
+              clearLocalOnboardingDraft()
+              router.replace('/dashboard')
+            } else {
+              router.replace(draft
+                ? draft.currentStep >= LAST_ONBOARDING_STEP ? '/onboarding/complete' : '/onboarding'
+                : '/dashboard')
+            }
           }
         } else {
-          router.replace('/auth')
+          router.replace(hasReturningUserMarker() ? '/auth' : '/onboarding')
         }
       } catch (e) {
         console.error('[Home] Unexpected error:', e)
         if (retryCount < 3) {
           setTimeout(() => setRetryCount(r => r + 1), 500 * (retryCount + 1))
         } else {
-          router.replace('/auth')
+          router.replace(loadLocalOnboardingDraft() || !hasReturningUserMarker() ? '/onboarding' : '/auth')
         }
       }
     }

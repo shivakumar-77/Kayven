@@ -8,10 +8,10 @@ function applyTheme(theme: Theme, systemPrefersDark = window.matchMedia('(prefer
   const resolvedTheme = theme === 'auto' ? (systemPrefersDark ? 'dark' : 'light') : theme
   const root = document.documentElement
   root.dataset.theme = resolvedTheme
-  root.style.colorScheme = resolvedTheme
+  root.style.colorScheme = 'dark'
   document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute(
     'content',
-    resolvedTheme === 'dark' ? '#1A120E' : '#F7F3ED',
+    '#0B0B0B',
   )
 }
 

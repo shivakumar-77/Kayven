@@ -3,63 +3,71 @@
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 
   /* Brand palette */
-  --espresso: #1A120E;
-  --cocoa: #3A2418;
-  --caramel: #6B4A2E;
-  --taupe: #A88462;
-  --beige: #D5C4AE;
-  --charcoal: #4A4A46;
+  --color-primary-black: #0B0B0B;
+  --color-secondary-black: #1A1A1A;
+  --color-dark-gray: #333333;
+  --color-medium-gray: #6B6B6B;
+  --color-light-gray: #D9D9D9;
+  --color-white: #FFFFFF;
 
-  /* Light surfaces and content */
-  --surface: #F7F3ED;
-  --surface-2: #FFFFFF;
-  --card: #FFFFFF;
-  --card2: #F0E8DE;
-  --card3: #E5D8C8;
-  --text: var(--espresso);
-  --text-2: var(--charcoal);
-  --muted: #6D655C;
-  --border: #DDD1C2;
-  --nav-bg: rgba(255,255,255,0.92);
-  --nav-glass-bg: rgba(255,255,255,0.82);
-  --nav-glass-border: rgba(255,255,255,0.88);
-  --nav-glass-highlight: rgba(255,255,255,0.88);
-  --nav-glass-sheen: rgba(255,255,255,0.56);
-  --nav-glass-edge: rgba(168,132,98,0.3);
-  --nav-glass-lowlight: rgba(58,36,24,0.1);
-  --nav-glass-shadow: 0 18px 44px rgba(58,36,24,0.18), 0 4px 12px rgba(58,36,24,0.08);
-  --nav-active-bg: rgba(168,132,98,0.12);
-  --nav-muted: var(--charcoal);
-  --nav-active-color: var(--caramel);
-  --nav-pointer-glow: rgba(255,255,255,0.54);
+  /* Legacy brand aliases retained for existing component styles */
+  --espresso: var(--color-primary-black);
+  --cocoa: var(--color-secondary-black);
+  --caramel: var(--color-medium-gray);
+  --taupe: var(--color-light-gray);
+  --beige: var(--color-light-gray);
+  --charcoal: var(--color-dark-gray);
+
+  /* Surfaces and content */
+  --surface: var(--color-primary-black);
+  --surface-2: var(--color-secondary-black);
+  --card: var(--color-secondary-black);
+  --card2: var(--color-dark-gray);
+  --card3: var(--color-medium-gray);
+  --text: var(--color-white);
+  --text-2: var(--color-light-gray);
+  --muted: var(--color-medium-gray);
+  --border: var(--color-dark-gray);
+  --nav-bg: rgba(11,11,11,0.96);
+  --nav-glass-bg: rgba(26,26,26,0.96);
+  --nav-glass-border: rgba(51,51,51,0.9);
+  --nav-glass-highlight: rgba(255,255,255,0.1);
+  --nav-glass-sheen: rgba(255,255,255,0.04);
+  --nav-glass-edge: rgba(51,51,51,0.8);
+  --nav-glass-lowlight: rgba(0,0,0,0.32);
+  --nav-glass-shadow: 0 18px 44px rgba(0,0,0,0.4), 0 4px 12px rgba(0,0,0,0.24);
+  --nav-active-bg: rgba(217,217,217,0.12);
+  --nav-muted: var(--color-medium-gray);
+  --nav-active-color: var(--color-white);
+  --nav-pointer-glow: rgba(217,217,217,0.12);
 
   /* Interactive and chart colors */
-  --primary: var(--caramel);
-  --primary-light: var(--taupe);
-  --primary-dark: var(--cocoa);
-  --primary-contrast: #FFFFFF;
-  --on-dark-brand: #FFFFFF;
-  --on-light-brand: var(--espresso);
-  --primary-bg: #EFE5D9;
-  --switch-thumb: #FFFFFF;
-  --primary-glow: rgba(107,74,46,0.2);
-  --protein: var(--caramel);
-  --carbs: var(--taupe);
-  --fat: var(--charcoal);
-  --water: #496982;
-  --colored-label: #FFFFFF;
-  --figure-neutral: var(--charcoal);
-  --green: #286246;
-  --green-bg: #E7F1EB;
-  --red: #B33D32;
-  --red-bg: #FBEDEA;
-  --orange: #81501E;
-  --orange-bg: #F5EBDD;
-  --blue: #496982;
-  --blue-bg: #E8EFF2;
+  --primary: var(--color-white);
+  --primary-light: var(--color-light-gray);
+  --primary-dark: var(--color-light-gray);
+  --primary-contrast: var(--color-primary-black);
+  --on-dark-brand: var(--color-white);
+  --on-light-brand: var(--color-primary-black);
+  --primary-bg: var(--color-dark-gray);
+  --switch-thumb: var(--color-white);
+  --primary-glow: rgba(217,217,217,0.14);
+  --protein: var(--color-white);
+  --carbs: var(--color-light-gray);
+  --fat: var(--color-medium-gray);
+  --water: var(--color-light-gray);
+  --colored-label: var(--color-primary-black);
+  --figure-neutral: var(--color-light-gray);
+  --green: var(--color-light-gray);
+  --green-bg: var(--color-dark-gray);
+  --red: var(--color-white);
+  --red-bg: var(--color-dark-gray);
+  --orange: var(--color-medium-gray);
+  --orange-bg: var(--color-dark-gray);
+  --blue: var(--color-light-gray);
+  --blue-bg: var(--color-dark-gray);
 
   /* Safe area */
   --sat: env(safe-area-inset-top,    0px);
@@ -75,118 +83,10 @@
   --r-2xl: 28px;
 
   /* Shadows */
-  --shadow-sm:  0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
-  --shadow-md:  0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
-  --shadow-lg:  0 10px 30px rgba(0,0,0,0.10), 0 4px 8px rgba(0,0,0,0.05);
-  --shadow-primary: 0 8px 24px rgba(58,36,24,0.2);
-}
-
-/* ── Dark theme ── */
-[data-theme="dark"] {
-  color-scheme: dark;
-  --surface: #1A120E;
-  --surface-2: #241A14;
-  --card: #302219;
-  --card2: #3A2418;
-  --card3: #4A3425;
-  --text: #F7F0E7;
-  --text-2: #D5C4AE;
-  --muted: #C5A987;
-  --border: #554333;
-  --nav-bg: rgba(36,26,20,0.94);
-  --nav-glass-bg: rgba(48,34,25,0.88);
-  --nav-glass-border: rgba(213,196,174,0.24);
-  --nav-glass-highlight: rgba(255,248,237,0.24);
-  --nav-glass-sheen: rgba(213,196,174,0.12);
-  --nav-glass-edge: rgba(213,196,174,0.3);
-  --nav-glass-lowlight: rgba(0,0,0,0.32);
-  --nav-glass-shadow: 0 18px 44px rgba(0,0,0,0.44), 0 4px 12px rgba(0,0,0,0.24);
-  --nav-active-bg: rgba(168,132,98,0.18);
-  --nav-muted: var(--beige);
-  --nav-active-color: #F7F0E7;
-  --nav-pointer-glow: rgba(213,196,174,0.2);
-  --primary: var(--taupe);
-  --primary-light: var(--beige);
-  --primary-dark: var(--beige);
-  --primary-contrast: var(--espresso);
-  --on-dark-brand: #F7F0E7;
-  --on-light-brand: var(--espresso);
-  --primary-bg: #3A2418;
-  --switch-thumb: #F7F0E7;
-  --primary-glow: rgba(168,132,98,0.28);
-  --protein: var(--beige);
-  --carbs: var(--taupe);
-  --fat: #C5A987;
-  --water: #A8C6D9;
-  --colored-label: var(--espresso);
-  --figure-neutral: var(--beige);
-  --green: #8BC49B;
-  --green-bg: rgba(139,196,155,0.16);
-  --red: #FF8A7E;
-  --red-bg: rgba(255,138,126,0.16);
-  --orange: #E9B66F;
-  --orange-bg: rgba(233,182,111,0.16);
-  --blue: #A8C6D9;
-  --blue-bg: rgba(168,198,217,0.16);
-  --shadow-sm: 0 1px 3px rgba(0,0,0,0.22);
-  --shadow-md: 0 4px 12px rgba(0,0,0,0.28);
-  --shadow-lg: 0 10px 30px rgba(0,0,0,0.36);
-  --shadow-primary: 0 8px 24px rgba(168,132,98,0.22);
-}
-
-/* ── Auto theme ── */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):not([data-theme="dark"]) { color-scheme: dark; }
-  :root:not([data-theme="light"]):not([data-theme="dark"]) {
-    --surface: #1A120E;
-    --surface-2: #241A14;
-    --card: #302219;
-    --card2: #3A2418;
-    --card3: #4A3425;
-    --text: #F7F0E7;
-    --text-2: #D5C4AE;
-    --muted: #C5A987;
-    --border: #554333;
-    --nav-bg: rgba(36,26,20,0.94);
-    --nav-glass-bg: rgba(48,34,25,0.88);
-    --nav-glass-border: rgba(213,196,174,0.24);
-    --nav-glass-highlight: rgba(255,248,237,0.24);
-    --nav-glass-sheen: rgba(213,196,174,0.12);
-    --nav-glass-edge: rgba(213,196,174,0.3);
-    --nav-glass-lowlight: rgba(0,0,0,0.32);
-    --nav-glass-shadow: 0 18px 44px rgba(0,0,0,0.44), 0 4px 12px rgba(0,0,0,0.24);
-    --nav-active-bg: rgba(168,132,98,0.18);
-    --nav-muted: var(--beige);
-    --nav-active-color: #F7F0E7;
-    --nav-pointer-glow: rgba(213,196,174,0.2);
-    --primary: var(--taupe);
-    --primary-light: var(--beige);
-    --primary-dark: var(--beige);
-    --primary-contrast: var(--espresso);
-    --on-dark-brand: #F7F0E7;
-    --on-light-brand: var(--espresso);
-    --primary-bg: #3A2418;
-    --switch-thumb: #F7F0E7;
-    --primary-glow: rgba(168,132,98,0.28);
-    --protein: var(--beige);
-    --carbs: var(--taupe);
-    --fat: #C5A987;
-    --water: #A8C6D9;
-    --colored-label: var(--espresso);
-    --figure-neutral: var(--beige);
-    --green: #8BC49B;
-    --green-bg: rgba(139,196,155,0.16);
-    --red: #FF8A7E;
-    --red-bg: rgba(255,138,126,0.16);
-    --orange: #E9B66F;
-    --orange-bg: rgba(233,182,111,0.16);
-    --blue: #A8C6D9;
-    --blue-bg: rgba(168,198,217,0.16);
-    --shadow-sm: 0 1px 3px rgba(0,0,0,0.22);
-    --shadow-md: 0 4px 12px rgba(0,0,0,0.28);
-    --shadow-lg: 0 10px 30px rgba(0,0,0,0.36);
-    --shadow-primary: 0 8px 24px rgba(168,132,98,0.22);
-  }
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.32), 0 1px 2px rgba(0,0,0,0.2);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.36), 0 2px 4px rgba(0,0,0,0.22);
+  --shadow-lg: 0 10px 30px rgba(0,0,0,0.42), 0 4px 8px rgba(0,0,0,0.24);
+  --shadow-primary: 0 8px 24px rgba(0,0,0,0.28);
 }
 
 /* ── Base ── */
@@ -246,7 +146,7 @@ body {
   border-top: 0.5px solid var(--border);
   padding: 10px 8px calc(10px + env(safe-area-inset-bottom));
   z-index: 999;
-  box-shadow: 0 -10px 30px rgba(26,18,14,0.08);
+  box-shadow: 0 -10px 30px rgba(0,0,0,0.32);
 }
 
 .nav-item {
@@ -322,7 +222,7 @@ body {
   box-shadow:
     inset 0 1px 0 var(--nav-glass-highlight),
     inset 0 -1px 0 var(--nav-glass-lowlight),
-    0 2px 8px rgba(58,36,24,0.06);
+    0 2px 8px rgba(0,0,0,0.2);
   transition: transform 540ms cubic-bezier(0.22, 1.18, 0.36, 1);
 }
 .kayven-bottom-nav__item {
@@ -405,7 +305,7 @@ body {
     linear-gradient(155deg, color-mix(in srgb, var(--primary-light) 92%, white), var(--primary));
   box-shadow:
     0 8px 18px var(--primary-glow),
-    0 2px 5px rgba(26,18,14,0.16),
+    0 2px 5px rgba(0,0,0,0.32),
     inset 0 1px 0 var(--nav-glass-highlight),
     inset 0 -1px 0 var(--nav-glass-lowlight);
   color: var(--primary-contrast);
@@ -419,7 +319,7 @@ body {
 .kayven-bottom-nav__item--action:focus-visible .kayven-bottom-nav__icon {
   box-shadow:
     0 5px 12px var(--primary-glow),
-    0 1px 3px rgba(26,18,14,0.14),
+    0 1px 3px rgba(0,0,0,0.28),
     inset 0 1px 0 var(--nav-glass-highlight),
     inset 0 -1px 0 var(--nav-glass-lowlight);
 }
@@ -445,7 +345,7 @@ body {
   .kayven-bottom-nav {
     border: 2px solid var(--nav-active-color);
     background: var(--card);
-    box-shadow: 0 8px 24px rgba(26,18,14,0.22);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
@@ -501,7 +401,7 @@ body {
 /* ── Inputs ── */
 input, select, textarea {
   width: 100%; padding: 13px 16px; border-radius: var(--r-md);
-  border: 1px solid var(--border); background: var(--card2);
+  border: 1px solid var(--border); background: var(--surface-2);
   font-family: inherit; font-size: 15px; color: var(--text);
   outline: none; transition: border-color 0.2s, box-shadow 0.2s;
   -webkit-appearance: none; appearance: none;
@@ -512,7 +412,7 @@ input[type="checkbox"] {
   accent-color: var(--primary); -webkit-appearance: checkbox; appearance: auto;
 }
 input:focus, select:focus, textarea:focus {
-  border-color: var(--primary);
+  border-color: var(--text-2);
   box-shadow: 0 0 0 3px var(--primary-glow);
 }
 input::placeholder { color: var(--muted); }
@@ -532,13 +432,22 @@ input::placeholder { color: var(--muted); }
   box-shadow: var(--shadow-primary);
 }
 .btn-primary:hover { background: var(--primary-dark); }
-.btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+.btn-primary:disabled { opacity: 1; cursor: not-allowed; transform: none; }
 .btn-secondary {
   background: var(--card2); color: var(--text);
   border: 0.5px solid var(--border);
 }
-.btn-ghost { background: transparent; color: var(--primary); border: 1.5px solid var(--primary); }
+.btn-ghost { background: transparent; color: var(--text-2); border: 1.5px solid var(--border); }
 .btn-danger { background: var(--red-bg); color: var(--red); border: 1px solid color-mix(in srgb, var(--red) 25%, transparent); }
+.btn:disabled {
+  background: var(--color-dark-gray);
+  color: var(--color-medium-gray);
+  border-color: var(--color-dark-gray);
+  box-shadow: none;
+  opacity: 1;
+  cursor: not-allowed;
+  transform: none;
+}
 
 :where(button, a, input, select, textarea, [tabindex]):focus-visible {
   outline: 3px solid var(--primary);
@@ -793,7 +702,7 @@ select::-ms-expand { display: none; }
 /* ── pulse-primary — referenced on the dashboard's "Log food" CTA but never defined ── */
 @keyframes pulsePrimary {
   0%, 100% { box-shadow: var(--shadow-primary); }
-  50% { box-shadow: 0 8px 32px rgba(107,74,46,0.34); }
+  50% { box-shadow: 0 8px 32px rgba(217,217,217,0.18); }
 }
 .pulse-primary { animation: pulsePrimary 2.2s ease-in-out infinite; }
 
@@ -801,7 +710,7 @@ select::-ms-expand { display: none; }
    the --pulse-color custom property (e.g. color-mix(in srgb, var(--green) 35%, transparent)),
    so this one utility works for any semantic color instead of each page hardcoding its own rgba. ── */
 @keyframes pulseRing {
-  0%, 100% { box-shadow: 0 0 0 0 var(--pulse-color, rgba(107,74,46,0.35)); }
+  0%, 100% { box-shadow: 0 0 0 0 var(--pulse-color, rgba(217,217,217,0.2)); }
   50% { box-shadow: 0 0 0 8px rgba(0,0,0,0); }
 }
 .pulse-ring { animation: pulseRing 2.4s ease-in-out infinite; }
