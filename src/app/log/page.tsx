@@ -15,6 +15,7 @@ const MEAL_TYPES = ['breakfast','lunch','dinner','snack','other']
 const todayStr = () => new Date().toISOString().slice(0,10)
 const HISTORY_KEY = 'Kayven_food_history'
 const FAVS_KEY = 'Kayven_favourites'
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 function getFavs() { try { return JSON.parse(localStorage.getItem(FAVS_KEY)||'[]') } catch { return [] } }
 function saveFav(item) {
@@ -35,7 +36,12 @@ function saveHistory(item) {
 }
 function scale(food, qty) {
   const r = qty / (food.baseQty||100)
-  return { ...food, qty, cal:Math.round(food.cal*r), protein:Math.round(food.protein*r*10)/10, carb:Math.round(food.carb*r*10)/10, fat:Math.round(food.fat*r*10)/10, fiber:Math.round((food.fiber||0)*r*10)/10 }
+  const scaled = (value, precision) => {
+    if (value === null || value === undefined || !Number.isFinite(Number(value))) return null
+    const factor = 10 ** precision
+    return Math.round(Number(value) * r * factor) / factor
+  }
+  return { ...food, qty, cal:scaled(food.cal, 0), protein:scaled(food.protein, 1), carb:scaled(food.carb, 1), fat:scaled(food.fat, 1), fiber:scaled(food.fiber, 1) }
 }
 
 // The /api/meal-search route returns serving_size/serving_unit (Supabase + OpenFoodFacts field names);
@@ -68,6 +74,8 @@ export default function LogPage() {
   const [tab, setTab] = useState('search')
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
+  const [searchPage, setSearchPage] = useState(0)
+  const [searchHasMore, setSearchHasMore] = useState(false)
   const [history, setHistory] = useState([])
   const [favs, setFavs] = useState([])
   const [favNames, setFavNames] = useState(new Set())
@@ -87,12 +95,35 @@ export default function LogPage() {
   const [categoryFoods, setCategoryFoods] = useState([])
   const [showAllCategories, setShowAllCategories] = useState(false)
   const [selectedDiet, setSelectedDiet] = useState(null)
+  const [todayLogs, setTodayLogs] = useState([])
   const fileRef = useRef(null)
   const debounceRef = useRef(null)
 
   useEffect(() => {
     setHistory(getHistory())
     const f = getFavs(); setFavs(f); setFavNames(new Set(f.map(x => x.name)))
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    async function loadTodayLogs() {
+      try {
+        const { data: { user }, error: authError } = await supabase.auth.getUser()
+        if (authError) throw authError
+        if (!user) return
+        const { data, error } = await supabase.from('food_logs')
+          .select('name, cal, protein, carb, fat, meal_type')
+          .eq('user_id', user.id)
+          .eq('logged_at', todayStr())
+          .order('created_at', { ascending: false })
+        if (error) throw error
+        if (active) setTodayLogs(data || [])
+      } catch (error) {
+        console.warn('[Nutrition] Could not load today’s meal summary', error)
+      }
+    }
+    void loadTodayLogs()
+    return () => { active = false }
   }, [])
 
   function showToast(m, isError = false) {
@@ -102,7 +133,7 @@ export default function LogPage() {
   }
 
   function onQueryChange(val) {
-    setQuery(val); setSelected(null)
+    setQuery(val); setSelected(null); setSearchPage(0); setSearchHasMore(false)
     clearTimeout(debounceRef.current)
     if (!val.trim()) { setResults([]); return }
     debounceRef.current = setTimeout(() => searchFood(val), 300)
@@ -110,7 +141,6 @@ export default function LogPage() {
 
   async function searchFood(q) {
     setSearching(true)
-    const needle = q.trim().toLowerCase()
     const local = searchLocalDatabase(q)
     setResults(local) // show instantly — no network wait, no dependency on the API/Supabase working
     try {
@@ -118,23 +148,56 @@ export default function LogPage() {
       const data = await res.json()
       const apiResults = (data.results ?? [])
         .map(normalizeFood)
-        // OpenFoodFacts (the API's fallback source) does a fuzzy/tag search and can return items
-        // that don't actually contain the search term in their name — filter those out.
-        .filter(f => f.name && f.name.toLowerCase().includes(needle))
+        .filter(f => f.name)
       const localNames = new Set(local.map(f => (f.name||'').toLowerCase()))
       setResults([...local, ...apiResults.filter(f => !localNames.has((f.name||'').toLowerCase()))])
+      setSearchHasMore(Boolean(data.hasMore))
+      setSearchPage(0)
     } catch {
       // API failed — local results (already shown above) stay visible instead of being wiped to []
+      console.warn('[Nutrition] Food search API unavailable; keeping bundled results')
+    } finally { setSearching(false) }
+  }
+
+  async function loadMoreSearchResults() {
+    if (!searchHasMore || searching || !query.trim()) return
+    const nextPage = searchPage + 1
+    setSearching(true)
+    try {
+      const res = await fetch('/api/meal-search?q=' + encodeURIComponent(query) + '&page=' + nextPage)
+      const data = await res.json()
+      const additions = (data.results ?? []).map(normalizeFood).filter(food => food.name)
+      const knownNames = new Set(results.map(food => food.name.toLowerCase()))
+      setResults(current => [
+        ...current,
+        ...additions.filter(food => !knownNames.has(food.name.toLowerCase())),
+      ])
+      setSearchHasMore(Boolean(data.hasMore))
+      setSearchPage(nextPage)
+    } catch {
+      console.warn('[Nutrition] Could not load more food search results')
     } finally { setSearching(false) }
   }
 
   function selectFood(food) { setSelected(food); setQty(food.baseQty||100); setResults([]); setQuery(food.name); setCategoryFoods([]) }
 
-  function selectCategory(catName) {
+  async function selectCategory(catName) {
     setSelectedCategory(catName)
-    setCategoryFoods(FOOD_DATABASE[catName] || [])
+    const localFoods = FOOD_DATABASE[catName] || []
+    setCategoryFoods(localFoods)
     setQuery('')
     setShowAllCategories(false)
+    try {
+      const categoryName = catName.toLowerCase() === 'all' ? 'All' : formatCatName(catName)
+      const res = await fetch('/api/meal-search?cat=' + encodeURIComponent(categoryName))
+      const data = await res.json()
+      const knownNames = new Set(localFoods.map(food => food.name.toLowerCase()))
+      const catalogFoods = (data.results ?? []).map(normalizeFood)
+        .filter(food => food.name && !knownNames.has(food.name.toLowerCase()))
+      setCategoryFoods([...localFoods, ...catalogFoods])
+    } catch {
+      console.warn('[Nutrition] Food category catalogue unavailable; keeping bundled foods')
+    }
   }
 
   function goBackFromCategory() {
@@ -173,10 +236,14 @@ export default function LogPage() {
       if (!user) { router.replace('/auth'); return }
       const { error } = await supabase.from('food_logs').insert({
         user_id:user.id, logged_at:todayStr(), name:src.name, qty:src.qty, unit:src.unit||'g',
-        cal:src.cal, protein:src.protein, carb:src.carb, fat:src.fat, fiber:src.fiber||0, meal_type:mealType
+        cal:src.cal, protein:src.protein, carb:src.carb, fat:src.fat, fiber:src.fiber ?? null, meal_type:mealType,
+        food_id: UUID_PATTERN.test(src.id || '') ? src.id : null,
+        food_source_record_id: UUID_PATTERN.test(src.sourceRecordId || '') ? src.sourceRecordId : null,
+        food_source: src.source || null,
+        source_food_id: src.sourceFoodId || null
       })
       if (error) throw error
-      saveHistory({ name:src.name, cal:src.cal, protein:src.protein, carb:src.carb, fat:src.fat, fiber:src.fiber||0, unit:src.unit||'g', baseQty:src.baseQty||src.qty })
+      saveHistory({ name:src.name, cal:src.cal, protein:src.protein, carb:src.carb, fat:src.fat, fiber:src.fiber ?? null, unit:src.unit||'g', baseQty:src.baseQty||src.qty, source:src.source, sourceFoodId:src.sourceFoodId })
       setHistory(getHistory())
       showToast('Logged to ' + mealType)
       setTimeout(() => router.push('/dashboard'), 700)
@@ -257,7 +324,7 @@ export default function LogPage() {
       {[{l:'Cal',v:p.cal,u:'kcal',c:'var(--primary)',bg:'var(--primary-bg)'},{l:'Protein',v:p.protein,u:'g',c:'var(--blue)',bg:'var(--blue-bg)'},{l:'Carbs',v:p.carb,u:'g',c:'var(--orange)',bg:'var(--orange-bg)'},{l:'Fat',v:p.fat,u:'g',c:'var(--red)',bg:'var(--red-bg)'}].map(m=>(
         <div key={m.l} style={{ background:m.bg, borderRadius:12, padding:'10px 8px', textAlign:'center' }}>
           <div style={{ fontSize:10, color:m.c, fontWeight:600, marginBottom:3 }}>{m.l}</div>
-          <div style={{ fontSize:16, fontWeight:700, color:m.c }}>{m.v}</div>
+          <div style={{ fontSize:16, fontWeight:700, color:m.c }}>{m.v ?? '—'}</div>
           <div style={{ fontSize:10, color:m.c, opacity:0.7 }}>{m.u}</div>
         </div>
       ))}
@@ -306,9 +373,32 @@ export default function LogPage() {
     return (
       <div style={{ display:'flex', alignItems:'center', borderBottom:'1px solid var(--border)' }}>
         <button onClick={() => onSelect(food)} style={{ flex:1, padding:'12px 14px', textAlign:'left', background:'none', border:'none', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-          <div>
+          <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+            {food.image_url && <img
+              src={food.image_url}
+              alt={`${food.name} product`}
+              loading="lazy"
+              onError={event => { event.currentTarget.style.display='none' }}
+              style={{ width:48, height:48, objectFit:'cover', borderRadius:10, background:'var(--card2)', flexShrink:0 }}
+            />}
+            <div>
             <div style={{ fontWeight:600, fontSize:14 }}>{food.name}</div>
-            <div style={{ fontSize:11, color:'var(--muted)', marginTop:2 }}>per {food.baseQty||100}{food.unit} · <strong style={{ color:'var(--primary)' }}>{food.cal} kcal</strong> · {food.protein}g P</div>
+            <div style={{ fontSize:11, color:'var(--muted)', marginTop:2 }}>per {food.baseQty||100}{food.unit} · <strong style={{ color:'var(--primary)' }}>{food.cal ?? '—'} kcal</strong> · {food.protein ?? '—'}g P</div>
+            <div style={{ fontSize:10, color:'var(--muted)', marginTop:2 }}>
+              Source: {food.source === 'openfoodfacts'
+                ? <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer" style={{ color:'inherit' }}>Open Food Facts</a>
+                : food.source === 'usda'
+                  ? <a href="https://fdc.nal.usda.gov" target="_blank" rel="noreferrer" style={{ color:'inherit' }}>USDA FoodData Central</a>
+                  : food.source || 'Kayven built-in database'}
+            </div>
+            {food.image_url && (
+              <div style={{ fontSize:10, color:'var(--muted)', marginTop:2 }}>
+                Image: <a href={food.image_source_url || 'https://world.openfoodfacts.org'} target="_blank" rel="noreferrer" style={{ color:'inherit' }}>
+                  {food.image_attribution || 'Open Food Facts contributors'}
+                </a> · {food.image_license || 'CC BY-SA 3.0'}
+              </div>
+            )}
+            </div>
           </div>
         </button>
         {showStar && (
@@ -337,7 +427,7 @@ export default function LogPage() {
   )
 
   return (
-    <div className="page-root">
+    <div className="page-root kayven-nutrition-screen">
       {/* Toast */}
       {toastMsg && (
         <div role={toastError ? 'alert' : 'status'} aria-live={toastError ? 'assertive' : 'polite'} style={{ position:'fixed', top:20, left:'50%', transform:'translateX(-50%)', background:toastError?'var(--red)':'var(--text)', color:toastError?'var(--primary-contrast)':'var(--surface)', padding:'10px 20px', borderRadius:99, fontSize:13, fontWeight:600, zIndex:9999, boxShadow:'0 4px 20px rgba(0,0,0,0.3)', whiteSpace:'nowrap' }}>
@@ -345,9 +435,35 @@ export default function LogPage() {
         </div>
       )}
 
-      <h1 style={{ fontSize:24, fontWeight:700, letterSpacing:'-0.02em', marginBottom:20 }}>Log food</h1>
+      <header className="kayven-nutrition-heading">
+        <span className="kayven-nutrition-kicker">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+        <h1>Nutrition</h1>
+        <p>Make today a little more nourishing.</p>
+      </header>
 
-      <div style={{ display:'flex', gap:8, marginBottom:24, overflowX:'auto', paddingBottom:4 }}>
+      <section className="kayven-nutrition-summary" aria-label="Today’s nutrition summary">
+        <div className="kayven-nutrition-summary__top">
+          <div><span>DAILY INTAKE</span><strong>{Math.round(todayLogs.reduce((sum, item) => sum + (Number(item.cal) || 0), 0)).toLocaleString()} <small>kcal</small></strong></div>
+          <span>{todayLogs.length} {todayLogs.length === 1 ? 'meal' : 'meals'} logged</span>
+        </div>
+        <div className="kayven-nutrition-summary__macros">
+          {[
+            { label: 'Protein', value: todayLogs.reduce((sum, item) => sum + (Number(item.protein) || 0), 0), unit: 'g', token: 'protein' },
+            { label: 'Carbs', value: todayLogs.reduce((sum, item) => sum + (Number(item.carb) || 0), 0), unit: 'g', token: 'carbs' },
+            { label: 'Fat', value: todayLogs.reduce((sum, item) => sum + (Number(item.fat) || 0), 0), unit: 'g', token: 'fats' },
+          ].map(macro => <div key={macro.label}><span className={`kayven-nutrition-dot ${macro.token}`} /><span>{Math.round(macro.value)}{macro.unit}</span><small>{macro.label}</small></div>)}
+        </div>
+        {todayLogs.length > 0 && <div className="kayven-nutrition-meal-groups">
+          {['breakfast', 'lunch', 'dinner', 'snack'].map(meal => {
+            const items = todayLogs.filter(item => item.meal_type === meal)
+            if (!items.length) return null
+            const calories = items.reduce((sum, item) => sum + (Number(item.cal) || 0), 0)
+            return <div key={meal}><span>{meal.charAt(0).toUpperCase() + meal.slice(1)} <small>{items.length}</small></span><b>{Math.round(calories)} kcal</b></div>
+          })}
+        </div>}
+      </section>
+
+      <div className="kayven-nutrition-controls" style={{ display:'flex', gap:8, marginBottom:24, overflowX:'auto', paddingBottom:4 }}>
         {[{id:'search',i:SearchIcon,l:'Search'},{id:'scan',i:CameraIcon,l:'AI Scan'},{id:'recipe',i:TagIcon,l:'Recipe'},{id:'barcode',i:PackageIcon,l:'Barcode'},{id:'manual',i:EditIcon,l:'Manual'}].map(t=>{
           const Icon = t.i
           return (
@@ -371,7 +487,8 @@ export default function LogPage() {
           {/* Search results */}
           {results.length>0 && !selected && (
             <div style={{ background:'var(--card)', border:'1.5px solid var(--border)', borderRadius:16, overflow:'hidden', marginBottom:16, boxShadow:'0 4px 16px rgba(0,0,0,0.06)', maxHeight:'320px', overflowY:'auto' }}>
-              {results.slice(0, 6).map((r,i) => <FoodRow key={i} food={r} onSelect={selectFood}/>)}
+              {results.slice(0, 20).map((r,i) => <FoodRow key={r.id || i} food={r} onSelect={selectFood}/>)}
+              {searchHasMore && <button onClick={loadMoreSearchResults} disabled={searching} style={{ width:'100%', padding:12, border:0, background:'var(--primary-bg)', color:'var(--primary)', fontWeight:700, cursor:'pointer' }}>{searching ? 'Loading…' : 'Load more results'}</button>}
             </div>
           )}
 
@@ -492,8 +609,19 @@ export default function LogPage() {
               <div className="card" style={{ marginBottom:16 }}>
                 <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:16 }}>
                   <div style={{ flex:1 }}>
+                    {selected.image_url && <img
+                      src={selected.image_url}
+                      alt={`${selected.name} product`}
+                      onError={event => { event.currentTarget.style.display='none' }}
+                      style={{ width:72, height:72, objectFit:'cover', borderRadius:12, marginBottom:8, background:'var(--card2)' }}
+                    />}
                     <div style={{ fontWeight:700, fontSize:17 }}>{selected.name}</div>
                     <div style={{ fontSize:12, color:'var(--muted)', marginTop:2 }}>per {selected.baseQty||100} {selected.unit}</div>
+                    {selected.image_url && (
+                      <a href={selected.image_source_url || 'https://world.openfoodfacts.org'} target="_blank" rel="noreferrer" style={{ display:'inline-block', fontSize:10, color:'var(--muted)', marginTop:3 }}>
+                        Image: {selected.image_attribution || 'Open Food Facts contributors'} · {selected.image_license || 'CC BY-SA 3.0'}
+                      </a>
+                    )}
                   </div>
                   <div style={{ display:'flex', gap:8, flexShrink:0 }}>
                     <button onClick={() => toggleFav(selected)}

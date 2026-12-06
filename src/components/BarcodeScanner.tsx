@@ -112,7 +112,7 @@ export default function BarcodeScanner({ onResult }) {
           <div style={{ borderTop: '1.5px solid var(--border)', paddingTop: 16 }}>
             <p style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 8, fontWeight: 500 }}>Or type barcode number</p>
             <div style={{ display: 'flex', gap: 8 }}>
-              <input type="number" placeholder="e.g. 8901058857538" value={manualCode} onChange={e => setManualCode(e.target.value)} onKeyDown={e => e.key === 'Enter' && manualCode && lookup(manualCode)} style={{ flex: 1 }} />
+              <input type="text" inputMode="numeric" pattern="[0-9]*" placeholder="e.g. 8901058857538" value={manualCode} onChange={e => setManualCode(e.target.value)} onKeyDown={e => e.key === 'Enter' && manualCode && lookup(manualCode)} style={{ flex: 1 }} />
               <button className="btn btn-primary" onClick={() => manualCode && lookup(manualCode)} disabled={loading || !manualCode} style={{ flexShrink: 0, padding: '12px 18px' }}>{loading ? '...' : 'Go'}</button>
             </div>
           </div>
@@ -125,7 +125,7 @@ export default function BarcodeScanner({ onResult }) {
           <h3 style={{ fontSize: 17, fontWeight: 700, marginBottom: 6 }}>Enter barcode number</h3>
           <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 20, lineHeight: 1.6 }}>Find the number printed below the barcode lines on the package</p>
           <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-            <input type="number" placeholder="e.g. 8901058857538" value={manualCode} onChange={e => setManualCode(e.target.value)} onKeyDown={e => e.key === 'Enter' && manualCode && lookup(manualCode)} style={{ flex: 1 }} autoFocus />
+            <input type="text" inputMode="numeric" pattern="[0-9]*" placeholder="e.g. 8901058857538" value={manualCode} onChange={e => setManualCode(e.target.value)} onKeyDown={e => e.key === 'Enter' && manualCode && lookup(manualCode)} style={{ flex: 1 }} autoFocus />
             <button className="btn btn-primary" onClick={() => manualCode && lookup(manualCode)} disabled={loading || !manualCode} style={{ flexShrink: 0, padding: '12px 20px' }}>{loading ? '...' : 'Search'}</button>
           </div>
           {loading && <p style={{ textAlign: 'center', color: 'var(--muted)', fontSize: 13 }}>Looking up product...</p>}

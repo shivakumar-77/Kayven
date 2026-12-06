@@ -42,6 +42,7 @@ export const rateLimiterConfig = {
 
 // Initialize rate limiter stores based on environment
 let redisClient: any = null;
+const memoryLimiters = new Map<string, RateLimiterMemory>();
 
 // Initialize Redis client if REDIS_URL is available (done asynchronously to avoid top-level await)
 async function initializeRedis() {
@@ -64,7 +65,7 @@ initializeRedis().catch(console.error);
  * Get rate limiter instance for a specific key and configuration
  */
 export function getRateLimiter(
-  key: string,
+  _key: string,
   config: { points: number; duration: number; blockDuration?: number }
 ) {
   // Use Redis store in production if available, otherwise use memory store
@@ -77,11 +78,17 @@ export function getRateLimiter(
       blockDuration: config.blockDuration || 0,
     });
   } else {
-    return new RateLimiterMemory({
+    const limiterKey = `${config.points}:${config.duration}:${config.blockDuration || 0}`;
+    const existing = memoryLimiters.get(limiterKey);
+    if (existing) return existing;
+
+    const limiter = new RateLimiterMemory({
       points: config.points,
       duration: config.duration,
       blockDuration: config.blockDuration || 0,
     });
+    memoryLimiters.set(limiterKey, limiter);
+    return limiter;
   }
 }
 

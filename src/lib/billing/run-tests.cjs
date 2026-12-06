@@ -32,8 +32,13 @@ async function run() {
     path.join(sourceRoot, 'lib/billing/revenuecat.test.ts'),
     path.join(sourceRoot, 'lib/challenge-progress.test.ts'),
     path.join(sourceRoot, 'lib/health-tracking.test.ts'),
+    path.join(sourceRoot, 'lib/blood/reports.test.ts'),
+    path.join(sourceRoot, 'lib/blood/retests.test.ts'),
+    path.join(sourceRoot, 'lib/rate-limiter.test.ts'),
     path.join(sourceRoot, 'lib/onboarding.test.ts'),
     path.join(sourceRoot, 'app/api/meal-search/route.test.ts'),
+    path.join(sourceRoot, 'app/api/blood/reports/route.test.ts'),
+    path.join(sourceRoot, 'app/api/blood/reports/route.ts'),
     path.join(sourceRoot, 'app/api/ai-routes.test.ts'),
     ...['coach', 'insights', 'suggestions', 'ai-scan', 'meal-plan'].map(name => path.join(sourceRoot, `app/api/${name}/route.ts`)),
     path.join(sourceRoot, 'app/api/internal/ai-reservations/cleanup/route.ts'),
@@ -70,14 +75,22 @@ async function run() {
   const { runRevenueCatTests } = require(path.join(outputRoot, 'lib/billing/revenuecat.test.js'))
   const { runWeeklyChallengeTests } = require(path.join(outputRoot, 'lib/challenge-progress.test.js'))
   const { runHealthTrackingTests } = require(path.join(outputRoot, 'lib/health-tracking.test.js'))
+  const { runBloodReportTests } = require(path.join(outputRoot, 'lib/blood/reports.test.js'))
+  const { runBloodRetestTests } = require(path.join(outputRoot, 'lib/blood/retests.test.js'))
+  const { runRateLimiterTests } = require(path.join(outputRoot, 'lib/rate-limiter.test.js'))
   const { runOnboardingTests } = require(path.join(outputRoot, 'lib/onboarding.test.js'))
   const { runMealSearchTests } = require(path.join(outputRoot, 'app/api/meal-search/route.test.js'))
+  const { runBloodReportRouteTests } = require(path.join(outputRoot, 'app/api/blood/reports/route.test.js'))
   const { runAIRouteTests } = require(path.join(outputRoot, 'app/api/ai-routes.test.js'))
   await runBillingTests()
   runWeeklyChallengeTests()
   runHealthTrackingTests()
+  runBloodReportTests()
+  runBloodRetestTests()
+  await runRateLimiterTests()
   runOnboardingTests()
   await runMealSearchTests()
+  await runBloodReportRouteTests(outputRoot)
   await runAIRouteTests(outputRoot)
   await runRevenueCatTests()
   process.stdout.write('Billing, RevenueCat and AI route checks passed.\n')

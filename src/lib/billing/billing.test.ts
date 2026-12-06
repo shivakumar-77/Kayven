@@ -1,6 +1,13 @@
 import { canUseFeature, getAIRequestLimit, getUserEntitlements, planFromSubscription } from './entitlements'
 import { getPlanConfig, PAID_PLAN_IDS, PLANS } from './plans'
 import {
+  APPROVED_SUBSCRIPTION_PRICES,
+  calculateApprovedYearlySavings,
+  getApprovedSubscriptionPrice,
+  isApprovedProviderPrice,
+  SUBSCRIPTION_PLAN_IDS,
+} from './pricing'
+import {
   commitAIUsage,
   entitlementDeniedPayload,
   isDevelopmentOverrideAllowed,
@@ -92,6 +99,30 @@ export async function runBillingTests(): Promise<void> {
   if (suggestedUpgradePlan('premium') !== 'standard') throw new Error('legacy premium should suggest an active plan')
   if (suggestedUpgradePlan('pro') !== null) throw new Error('pro should not suggest a higher plan')
   if (PAID_PLAN_IDS.join(',') !== 'basic,standard,pro') throw new Error('only the three approved paid tier names should be purchasable')
+  if (SUBSCRIPTION_PLAN_IDS.join(',') !== 'standard,pro') throw new Error('the customer-facing subscription catalog should contain only Pro and Pro AI')
+  if (PLANS.standard.displayName !== 'Pro' || PLANS.pro.displayName !== 'Pro AI') throw new Error('customer-facing paid plan names are incorrect')
+  if (getApprovedSubscriptionPrice('standard', 'monthly', 'INR') !== 299
+    || getApprovedSubscriptionPrice('standard', 'yearly', 'INR') !== 1599
+    || getApprovedSubscriptionPrice('pro', 'monthly', 'INR') !== 899
+    || getApprovedSubscriptionPrice('pro', 'yearly', 'INR') !== 3799) {
+    throw new Error('approved INR plan pricing is incorrect')
+  }
+  if (getApprovedSubscriptionPrice('standard', 'monthly', 'USD') !== 9.99
+    || getApprovedSubscriptionPrice('standard', 'yearly', 'USD') !== 69.99
+    || getApprovedSubscriptionPrice('pro', 'monthly', 'USD') !== 19.99
+    || getApprovedSubscriptionPrice('pro', 'yearly', 'USD') !== 99.99) {
+    throw new Error('approved USD plan pricing is incorrect')
+  }
+  if (calculateApprovedYearlySavings('standard', 'INR').amount !== 1989
+    || calculateApprovedYearlySavings('pro', 'INR').amount !== 6989) {
+    throw new Error('approved yearly savings are incorrect')
+  }
+  if (!isApprovedProviderPrice(299_000_000, 'INR', APPROVED_SUBSCRIPTION_PRICES.pro.INR.monthly)
+    || isApprovedProviderPrice(499_000_000, 'INR', APPROVED_SUBSCRIPTION_PRICES.pro.INR.monthly)
+    || isApprovedProviderPrice(299_000_000, 'USD', getApprovedSubscriptionPrice('standard', 'monthly', 'USD'))
+    || isApprovedProviderPrice(299_000_000, 'INR', null)) {
+    throw new Error('provider checkout must match the approved price and currency')
+  }
   if (PLANS.basic.active !== true || PLANS.standard.active !== true || PLANS.pro.active !== true || PLANS.premium.active) throw new Error('paid plan catalog availability is incorrect')
   if (Object.values(PLANS).some(plan => 'prices' in plan)) throw new Error('unapproved prices must not be embedded in plan configuration')
   if (Object.values(PLANS).some(plan => plan.trialEligible)) throw new Error('trials must remain disabled pending verification')

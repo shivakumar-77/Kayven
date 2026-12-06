@@ -22,18 +22,38 @@ const MIGRATIONS = [
   'supabase/migrations/20261024000000_onboarding_profile_state.sql',
   'supabase/migrations/20261025000000_health_activity_sleep_tracking.sql',
   'supabase/migrations/20261025010000_subscription_billing_period.sql',
+  'supabase/migrations/20261030000000_blood_report_foundation.sql',
+  'supabase/migrations/20261030010000_blood_longitudinal_foundation.sql',
 ]
 
 // Minimal stand-ins for what Supabase provides (roles, auth.role()) plus the
 // baseline tables that supabase-schema.sql creates and the migrations depend on.
 const aiUsageTable = read('supabase-schema.sql').match(/create table if not exists ai_usage \([\s\S]*?\n\);/)[0]
 await db.exec(`
-  create role anon nologin; create role authenticated nologin; create role service_role nologin;
+  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   create schema auth;
   create function auth.role() returns text language sql stable as $$ select nullif(current_setting('request.jwt.claim.role', true), '') $$;
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
   $$;
+  create schema storage;
+  create table storage.buckets (
+    id text primary key,
+    name text not null,
+    public boolean not null default false,
+    file_size_limit bigint,
+    allowed_mime_types text[]
+  );
+  create table storage.objects (
+    id uuid primary key default gen_random_uuid(),
+    bucket_id text not null,
+    name text not null
+  );
+  create function storage.foldername(object_name text) returns text[]
+    language sql immutable as $$ select string_to_array(object_name, '/') $$;
+  alter table storage.objects enable row level security;
+  grant usage on schema storage to authenticated, service_role;
+  grant select, insert, delete on storage.objects to authenticated, service_role;
   grant usage on schema public, auth to anon, authenticated, service_role;
   create table public.profiles (id uuid primary key, created_at timestamptz default now(), age integer, height numeric);
   insert into public.profiles (id, age, height) values ('00000000-0000-0000-0000-0000000000c1', 31, 172), ('00000000-0000-0000-0000-0000000000c2', null, null);
@@ -250,6 +270,7 @@ const rejects = async (fn, pattern) => {
 const reset = async () => {
   await db.exec('truncate ai_usage_reservations, ai_usage')
   await db.exec('truncate activity_sessions, activity_daily_summaries, health_tracking_preferences, sleep_logs')
+  await db.exec('truncate blood_storage_cleanup_queue, blood_audit_events, retest_schedules, biomarker_results, blood_reports, health_data_consents, storage.objects')
   await db.exec(`insert into profiles(id) values ('${A}'),('${B}') on conflict do nothing`)
 }
 
@@ -592,6 +613,179 @@ test('health tracking RLS rejects cross-user reads and writes', async () => {
   await db.exec('reset role')
   await db.query(`select set_config('request.jwt.claim.role', '', false)`)
   await db.query(`select set_config('request.jwt.claim.sub', '', false)`)
+})
+
+test('blood reports require consent and enforce member ownership', async () => {
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [A])
+  await as('authenticated', () => db.query(`
+    insert into public.health_data_consents(user_id, purpose, policy_version)
+    values ($1, 'report_storage', 'india-blood-report-storage-v1')
+  `, [A]))
+  const consent = await db.query(`
+    select id from public.health_data_consents
+    where user_id = $1 and purpose = 'report_storage' and revoked_at is null
+  `, [A])
+  assert.equal(consent.rows.length, 1, 'member consent must be recorded')
+
+  await rejects(() => as('authenticated', () => db.query(`
+    insert into storage.objects(bucket_id, name) values ('blood-reports-private', $1)
+  `, [`${A}/report.pdf`])), /row-level security/i)
+  await svc(() => db.query(`
+    insert into storage.objects(bucket_id, name) values ('blood-reports-private', $1)
+  `, [`${A}/report.pdf`]))
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [B])
+  await rejects(() => as('authenticated', () => db.query(`
+    insert into storage.objects(bucket_id, name) values ('blood-reports-private', $1)
+  `, [`${B}/no-consent.pdf`])), /row-level security/i)
+
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [A])
+  const reportId = await svc(async () => (await db.query(`
+    select public.create_blood_report_record($1, $2, 'report.pdf', 100) as id
+  `, [A, `${A}/report.pdf`])).rows[0].id)
+  assert.ok(reportId, 'service upload path should create report metadata')
+
+  await as('authenticated', () => db.query(`
+    insert into public.biomarker_results(
+      user_id, report_id, biomarker_id, value, unit, source, confirmation_status
+    )
+    select $1, $2, id, 5, 'mg/dL', 'member_entered', 'member_confirmed'
+    from public.biomarkers where code = 'fasting_glucose'
+  `, [A, reportId]))
+  const resultRows = await db.query(`
+    select reference_low, reference_high, confirmation_status
+    from public.biomarker_results where report_id = $1
+  `, [reportId])
+  assert.deepEqual(resultRows.rows, [{
+    reference_low: null,
+    reference_high: null,
+    confirmation_status: 'member_confirmed',
+  }], 'catalog data must not fabricate a range and member values must preserve confirmation state')
+
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [B])
+  await as('authenticated', async () => {
+    assert.equal((await db.query('select id from public.blood_reports where id = $1', [reportId])).rows.length, 0)
+    assert.equal((await db.query('select id from public.biomarker_results where report_id = $1', [reportId])).rows.length, 0)
+    assert.equal((await db.query(
+      'select name from storage.objects where name = $1',
+      [`${A}/report.pdf`],
+    )).rows.length, 0)
+  })
+  await rejects(() => as('authenticated', () => db.query(`
+    insert into public.biomarker_results(
+      user_id, report_id, biomarker_id, value, unit, source, confirmation_status
+    )
+    select $1, $2, id, 5, 'mg/dL', 'member_entered', 'member_confirmed'
+    from public.biomarkers where code = 'fasting_glucose'
+  `, [A, reportId])), /row-level security/i)
+
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [A])
+  const revoked = await as('authenticated', () => db.query(
+    'select public.revoke_blood_report_consent() as count',
+  ))
+  assert.equal(revoked.rows[0].count, 1, 'member must be able to revoke report-storage consent')
+  await rejects(() => as('authenticated', () => db.query(`
+    insert into storage.objects(bucket_id, name) values ('blood-reports-private', $1)
+  `, [`${A}/after-revoke.pdf`])), /row-level security/i)
+
+  const deletedPath = await svc(async () => (await db.query(
+    'select public.soft_delete_blood_report($1, $2) as path',
+    [reportId, A],
+  )).rows[0].path)
+  assert.equal(deletedPath, `${A}/report.pdf`, 'member report deletion must return its private object path')
+  await as('authenticated', async () => {
+    assert.equal((await db.query('select id from public.blood_reports where id = $1', [reportId])).rows.length, 0)
+    assert.equal((await db.query('select id from public.biomarker_results where report_id = $1', [reportId])).rows.length, 0)
+    assert.equal((await db.query('select name from storage.objects where name = $1', [deletedPath])).rows.length, 0)
+  })
+
+  const audit = await db.query(`
+    select entity_type, action from public.blood_audit_events
+    where user_id = $1 order by occurred_at
+  `, [A])
+  assert.ok(audit.rows.some(row => row.entity_type === 'consent' && row.action === 'granted'))
+  assert.ok(audit.rows.some(row => row.entity_type === 'consent' && row.action === 'revoked'))
+  assert.ok(audit.rows.some(row => row.entity_type === 'report' && row.action === 'uploaded'))
+  assert.ok(audit.rows.some(row => row.entity_type === 'report' && row.action === 'deleted'))
+})
+
+test('blood health tables and privileged functions enforce least privilege', async () => {
+  const { rows } = await db.query(`
+    select
+      has_table_privilege('anon', 'public.blood_reports', 'select') as anon_can_read_reports,
+      has_table_privilege('authenticated', 'public.blood_reports', 'select') as user_can_read_reports,
+      has_table_privilege('authenticated', 'public.blood_reports', 'insert') as user_can_create_report_metadata,
+      has_table_privilege('authenticated', 'public.blood_audit_events', 'select') as user_can_read_audit,
+      has_table_privilege('authenticated', 'public.biomarkers', 'insert') as user_can_edit_catalog,
+      has_function_privilege('authenticated', 'public.create_blood_report_record(uuid,text,text,bigint)', 'execute') as user_can_create_report_rpc,
+      has_function_privilege('service_role', 'public.create_blood_report_record(uuid,text,text,bigint)', 'execute') as service_can_create_report_rpc
+  `)
+  assert.deepEqual(rows[0], {
+    anon_can_read_reports: false,
+    user_can_read_reports: true,
+    user_can_create_report_metadata: false,
+    user_can_read_audit: false,
+    user_can_edit_catalog: false,
+    user_can_create_report_rpc: false,
+    service_can_create_report_rpc: true,
+  })
+})
+
+test('blood metadata cascades when its member profile is deleted', async () => {
+  await as('authenticated', () => db.query(`
+    insert into public.health_data_consents(user_id, purpose, policy_version)
+    values ($1, 'report_storage', 'india-blood-report-storage-v1')
+  `, [A]))
+  const reportId = await svc(async () => (await db.query(`
+    select public.create_blood_report_record($1, $2, 'account-delete.pdf', 100) as id
+  `, [A, `${A}/account-delete.pdf`])).rows[0].id)
+
+  await db.query('delete from public.profiles where id = $1', [A])
+
+  for (const table of ['health_data_consents', 'blood_reports', 'biomarker_results', 'blood_audit_events']) {
+    const { rows } = await db.query(`select count(*)::integer as count from public.${table} where user_id = $1`, [A])
+    assert.equal(rows[0].count, 0, `${table} metadata must cascade with the member profile`)
+  }
+  const cleanup = await db.query(
+    'select storage_path, reason from public.blood_storage_cleanup_queue where user_id = $1',
+    [A],
+  )
+  assert.deepEqual(cleanup.rows, [{ storage_path: `${A}/account-delete.pdf`, reason: 'account_delete' }])
+  assert.ok(reportId, 'report metadata was created before profile deletion')
+})
+
+test('retest schedules are owner-scoped, auditable, and have no fabricated clinician source', async () => {
+  const biomarkerId = (await db.query(
+    "select id from public.biomarkers where code = 'hba1c'",
+  )).rows[0].id
+  const scheduleId = (await as('authenticated', () => db.query(`
+    insert into public.retest_schedules(user_id, biomarker_id, due_on, interval_months, note)
+    values ($1, $2, current_date + 90, 3, 'Member-selected reminder')
+    returning id
+  `, [A, biomarkerId]))).rows[0].id
+
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [B])
+  await as('authenticated', async () => {
+    assert.equal((await db.query(
+      'select id from public.retest_schedules where id = $1',
+      [scheduleId],
+    )).rows.length, 0)
+  })
+  await rejects(() => as('authenticated', () => db.query(`
+    insert into public.retest_schedules(user_id, due_on)
+    values ($1, current_date + 90)
+  `, [A])), /row-level security/i)
+
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [A])
+  await as('authenticated', () => db.query(`
+    update public.retest_schedules set status = 'completed' where id = $1
+  `, [scheduleId]))
+  const audit = await db.query(`
+    select entity_type, action from public.blood_audit_events
+    where entity_type = 'retest_schedule' and entity_id = $1
+    order by occurred_at
+  `, [scheduleId])
+  assert.deepEqual(audit.rows.map(row => row.action), ['scheduled', 'completed'])
+  assert.equal((await db.query("select count(*)::integer as count from public.biomarkers where code = 'other'")).rows[0].count, 1)
 })
 
 let failed = 0

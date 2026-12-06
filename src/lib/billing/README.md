@@ -1,6 +1,6 @@
 # KAYVEN Billing Architecture
 
-Plan features and the AI Coach allowances currently enforced by the app are centralized in `src/lib/billing/plans.ts`. Paid product prices are read from RevenueCat packages; the app does not invent a currency or price.
+Plan features and the AI Coach allowances currently enforced by the app are centralized in `src/lib/billing/plans.ts`. The customer-facing subscription catalog contains Pro and Pro AI; these currently use the Standard and Pro internal entitlement/product IDs respectively, preserving existing subscription records and entitlement checks. Approved INR and USD prices are centralized in `src/lib/billing/pricing.ts`. The UI enables checkout only when the matching RevenueCat product has the approved currency and amount; update provider product prices before checkout can be offered.
 
 `KAYVEN_WEB_CHECKOUT_ENABLED` must remain `false` until the selected provider, products, customer terms, market eligibility, taxes, and sandbox lifecycle are verified. The RevenueCat webhook now applies subscription state through a service-only, atomic timestamp guard; this repository change does not verify the provider dashboard or authorize production purchases.
 
@@ -39,7 +39,7 @@ Apply additive migrations in order only after reviewing the target schema and mi
 - After an ambiguous `409`, the browser intentionally keeps the key for that payload. To deliberately run the identical payload as a new operation, the user must start a fresh browser session or clear the session-scoped idempotency entry; different payloads get different keys automatically.
 - The request key is stored on the reservation row and unique per user. It prevents duplicate reservation/provider execution when clients reuse the key, but does not make external provider execution exactly-once and does not preserve a response for replay.
 - Storage or quota-verification errors fail closed; they do not grant a zero-usage fallback.
-- Free, Basic, Standard, and legacy plan limits are configured in `src/lib/billing/plans.ts`.
+- Free, Basic, Standard (shown as Pro), Pro AI, and legacy plan entitlements are configured in `src/lib/billing/plans.ts`. Basic remains recognized for existing subscriptions but is not offered in the customer-facing plan selector.
 - A missing subscription row resolves to the Free plan; a database error is surfaced instead of being treated as a missing row.
 
 ## Future provider environment variables
@@ -87,7 +87,7 @@ Never put RevenueCat secrets or `SUPABASE_SERVICE_ROLE_KEY` in a `NEXT_PUBLIC_*`
 
 Basic, Standard, and Pro AI monthly/yearly product IDs must match exactly between server and public variables before web checkout can be considered. The product identifiers must also exist in the selected RevenueCat offering as subscription packages; the UI matches the package's web product identifier exactly and will not guess a product or period. Duplicate product IDs are treated as unmapped. Existing Premium and Pro product IDs remain mapped as non-purchasable legacy products. Active entitlement priority is deterministic: Pro, Standard, Basic, then legacy Premium. Unknown products and entitlements resolve to Free. Free-trial and introductory-price packages are rejected in both the Plans UI and the purchase helper unless their terms are separately approved and the guard is deliberately updated.
 
-The UI displays `webBillingProduct.price.formattedPrice` as returned by the SDK. India/INR and US/USD offerings, store products, regional eligibility, taxes, and final checkout terms must be verified in the provider dashboard and sandbox; a locale or country is never used to fabricate a currency or price. No live offerings were available to verify during this implementation.
+The UI displays approved INR or USD prices only for the currency returned by the RevenueCat product. Checkout remains disabled unless that product amount exactly matches the approved price. India/INR and US/USD offerings, regional eligibility, taxes, and final checkout terms must still be verified in the provider dashboard and sandbox; a locale or country is never used to fabricate a currency or price.
 
 ## Webhook
 

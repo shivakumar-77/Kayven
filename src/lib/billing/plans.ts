@@ -111,8 +111,8 @@ export const PLANS: Record<PlanId, PlanConfig> = {
   },
   standard: {
     id: 'standard',
-    displayName: 'Standard',
-    description: 'Everyday tracking plus AI weekly progress insights.',
+    displayName: 'Pro',
+    description: 'Your essential personalized health experience.',
     active: true,
     billingInterval: 'month',
     trialEligible: false,
@@ -130,7 +130,7 @@ export const PLANS: Record<PlanId, PlanConfig> = {
   pro: {
     id: 'pro',
     displayName: 'Pro AI',
-    description: 'The highest configured AI Coach allowance plus AI weekly progress insights.',
+    description: 'A more intelligent, personalized health experience powered by Kayven AI.',
     active: true,
     billingInterval: 'month',
     trialEligible: false,

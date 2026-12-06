@@ -224,7 +224,15 @@ Return exactly four genuinely different options for each of Breakfast, Lunch, Sn
         user_id:user.id, logged_at:today,
         name:item.name, qty:parseFloat(String(item.quantity || item.qty || '').replace(/[^0-9.]/g,''))||100, unit:'g',
         cal:item.cal ?? item.nutrition?.calories ?? 0, protein:item.protein ?? item.nutrition?.protein ?? 0, carb:item.carb ?? item.nutrition?.carbs ?? 0, fat:item.fat ?? item.nutrition?.fat ?? 0, fiber:item.fiber ?? item.nutrition?.fiber ?? 0,
-        meal_type:meal.type.toLowerCase()
+        meal_type:meal.type.toLowerCase(),
+        food_id: /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(item.food_id || '')
+          ? item.food_id
+          : null,
+        food_source_record_id: /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(item.food_source_record_id || '')
+          ? item.food_source_record_id
+          : null,
+        food_source: item.food_source || item.source || null,
+        source_food_id: item.source_food_id || item.sourceFoodId || null
       })
     ))
     setLoggedMeals(p=>new Set([...p,meal.type]))

@@ -50,7 +50,7 @@ const STATUS_CONFIG = {
 // ---------- Presentation-only helpers (new) ----------
 
 // Large hero ring for calories, centerpiece of the daily summary card
-function CalorieRing({ consumed, target, size = 188, strokeWidth = 15 }) {
+function CalorieRing({ consumed, target, size = 164, strokeWidth = 13 }) {
   const safeTarget = target || 1
   const pct = Math.max(0, Math.min(1, consumed / safeTarget))
   const radius = (size - strokeWidth) / 2
@@ -320,7 +320,7 @@ export default function Dashboard() {
   ]
 
   return (
-    <div className="page-root">
+    <div className="page-root kayven-dashboard-screen">
       <style jsx>{`
         @keyframes fadeInUp {
           from { opacity: 0; transform: translateY(10px); }
@@ -372,7 +372,7 @@ export default function Dashboard() {
       {/* Daily summary — hero calorie ring + 4 mini macro rings, single card */}
       <div
         onClick={() => router.push('/calories')}
-        className="card press-effect fade-in-up"
+        className="card press-effect fade-in-up kayven-dashboard-hero"
         style={{ padding:'22px 20px 18px', cursor:'pointer', position:'relative', animationDelay:'0.05s' }}
       >
         {statusConf && (

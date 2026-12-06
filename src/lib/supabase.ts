@@ -204,6 +204,13 @@ const createStub = () => ({
       }
     }
     return client.from(table)
+  },
+  rpc: (functionName: string, args?: Record<string, unknown>) => {
+    const client = getClient()
+    if (!client) {
+      return Promise.resolve({ data: null, error: new Error('Supabase not initialized') })
+    }
+    return client.rpc(functionName, args)
   }
 })
 

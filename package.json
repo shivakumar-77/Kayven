@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "test": "node src/lib/billing/run-tests.cjs",
+    "test:food-catalog": "node scripts/food-catalog-tests.mjs",
+    "import:off-images": "node scripts/import-openfoodfacts-images.mjs",
     "test:sql": "node scripts/sql-tests/run.mjs",
     "test:sql:local": "node scripts/sql-tests/local-supabase.mjs",
     "test:metering:local": "node scripts/sql-tests/local-app-metering.mjs"

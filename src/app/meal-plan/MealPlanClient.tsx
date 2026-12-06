@@ -168,7 +168,15 @@ Create ONLY a JSON response with: summary, meals array (with type, time, items w
           user_id:user.id, logged_at:today,
           name:item.name, qty:parseFloat(item.qty)||100, unit:'g',
           cal:item.cal, protein:item.protein, carb:item.carb||0, fat:item.fat||0, fiber:0,
-          meal_type:meal.type.toLowerCase()
+          meal_type:meal.type.toLowerCase(),
+          food_id: /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(item.food_id || '')
+            ? item.food_id
+            : null,
+          food_source_record_id: /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(item.food_source_record_id || '')
+            ? item.food_source_record_id
+            : null,
+          food_source: item.food_source || item.source || null,
+          source_food_id: item.source_food_id || item.sourceFoodId || null
         })
       ))
       setLoggedMeals(p => new Set([...p,meal.type]))

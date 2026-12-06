@@ -10,7 +10,8 @@ import { canUseFeature, getAIRequestLimit, getPlanEntitlements } from '@/lib/bil
 import { isRevenueCatWebConfigured, useRevenueCat } from '@/lib/billing/revenuecat-client'
 import { hasUnapprovedOfferPhase } from '@/lib/billing/revenuecat-offers'
 import { getPublicRevenueCatWebProductMapping } from '@/lib/billing/revenuecat-products'
-import { PAID_PLAN_IDS, PLAN_COMPARISON_FEATURES, PLANS, type BillingPeriod, type PaidPlanId, type PlanId } from '@/lib/billing/plans'
+import { PLAN_COMPARISON_FEATURES, PLANS, type BillingPeriod, type PaidPlanId, type PlanId } from '@/lib/billing/plans'
+import { calculateApprovedYearlySavings, formatSubscriptionPrice, getApprovedSubscriptionPrice, isApprovedProviderPrice, SUBSCRIPTION_PLAN_IDS, type PricingCurrency } from '@/lib/billing/pricing'
 
 type PurchaseState = 'idle' | 'review' | 'processing' | 'success' | 'error'
 
@@ -48,29 +49,6 @@ function packageForPlan(packages: Package[], planId: PaidPlanId, billingPeriod: 
       && mapping.billingPeriod === billingPeriod
       && pkg.webBillingProduct.productType === ProductType.Subscription
   }) ?? null
-}
-
-function calculateYearlySavings(monthly: Package | null, yearly: Package | null) {
-  if (!monthly || !yearly) return null
-  const monthlyPrice = monthly.webBillingProduct.price
-  const yearlyPrice = yearly.webBillingProduct.price
-  if (!monthlyPrice.currency || monthlyPrice.currency !== yearlyPrice.currency) return null
-  const annualMonthlyCost = monthlyPrice.amountMicros * 12
-  const savings = annualMonthlyCost - yearlyPrice.amountMicros
-  if (savings <= 0) return null
-
-  try {
-    return {
-      percent: Math.round((savings / annualMonthlyCost) * 100),
-      amount: new Intl.NumberFormat(undefined, {
-        style: 'currency',
-        currency: yearlyPrice.currency,
-        maximumFractionDigits: 2,
-      }).format(savings / 1_000_000),
-    }
-  } catch {
-    return null
-  }
 }
 
 function featureIncluded(planId: PlanId, row: typeof PLAN_COMPARISON_FEATURES[number]) {
@@ -126,13 +104,13 @@ export default function SubscriptionPage() {
     : 'Checking status'
 
   return (
-    <main className="plans-surface" style={{ minHeight: '100dvh', background: 'var(--surface)', paddingBottom: 'calc(130px + env(safe-area-inset-bottom, 0px))' }}>
+    <main className="plans-surface kayven-billing-screen" style={{ minHeight: '100dvh', background: 'var(--surface)', paddingBottom: 'calc(130px + env(safe-area-inset-bottom, 0px))' }}>
       <PageHeader title="Plans & Billing" href="/dashboard" />
-      <div style={{ width: 'min(100% - 28px, 980px)', margin: '0 auto', padding: '8px 0 28px' }}>
+      <div className="kayven-billing-content" style={{ width: 'min(100% - 28px, 980px)', margin: '0 auto', padding: '8px 0 28px' }}>
         <header style={{ margin: '8px 0 20px' }}>
           <p style={{ margin: 0, color: 'var(--primary)', fontSize: 12, fontWeight: 800, letterSpacing: '.08em', textTransform: 'uppercase' }}>KAYVEN MEMBERSHIP</p>
-          <h1 style={{ margin: '7px 0', color: 'var(--text)', fontSize: 28, lineHeight: 1.15, letterSpacing: '-.035em' }}>A plan that fits your goals</h1>
-          <p style={{ margin: 0, maxWidth: 640, color: 'var(--muted)', lineHeight: 1.55 }}>Choose the level of coaching and insight that fits your routine, with each plan’s available tools and AI Coach allowance shown upfront.</p>
+          <h1 style={{ margin: '7px 0', color: 'var(--text)', fontSize: 28, lineHeight: 1.15, letterSpacing: '-.035em' }}>Choose your Kayven plan.</h1>
+          <p style={{ margin: 0, maxWidth: 640, color: 'var(--muted)', lineHeight: 1.55 }}>Your health journey. Your level of intelligence.</p>
         </header>
 
         <section aria-labelledby="current-plan-heading" className="card" style={{ marginBottom: 20, padding: '18px 20px' }}>
@@ -193,20 +171,26 @@ export default function SubscriptionPage() {
               <h2 id="available-plans-heading" style={{ margin: 0, color: 'var(--text)', fontSize: 20 }}>Choose a paid plan</h2>
               <p style={{ margin: '4px 0 0', color: 'var(--muted)', fontSize: 13 }}>Free is your existing account plan, not a purchase option.</p>
             </div>
-            <div role="group" aria-label="Billing frequency" style={{ display: 'inline-flex', padding: 4, borderRadius: 13, background: 'var(--card2)', border: '1px solid var(--border)' }}>
+            <div className="kayven-billing-toggle" role="group" aria-label="Billing frequency" style={{ display: 'inline-flex', padding: 4, borderRadius: 13, background: 'var(--card2)', border: '1px solid var(--border)' }}>
               {(['monthly', 'yearly'] as const).map(period => <button key={period} type="button" aria-pressed={billingPeriod === period} onClick={() => { setBillingPeriod(period); setSelectedPackage(null); setPurchaseState('idle') }} style={{ minHeight: 44, padding: '8px 13px', border: 0, borderRadius: 10, background: billingPeriod === period ? 'var(--card)' : 'transparent', color: billingPeriod === period ? 'var(--text)' : 'var(--muted)', font: 'inherit', fontSize: 13, fontWeight: 750, cursor: 'pointer', boxShadow: billingPeriod === period ? 'var(--shadow-sm)' : 'none' }}>{period === 'monthly' ? 'Monthly' : 'Yearly'}</button>)}
             </div>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 245px), 1fr))', gap: 12 }}>
-            {PAID_PLAN_IDS.map(planId => {
+            {SUBSCRIPTION_PLAN_IDS.map(planId => {
               const plan = PLANS[planId]
               const pkg = packageForPlan(availablePackages, planId, billingPeriod)
               const product = pkg?.webBillingProduct
               const offerNeedsReview = Boolean(product && hasUnapprovedOfferPhase(product))
               const isCurrentPlan = statusVerified && currentPlanId === planId
-              const savings = billingPeriod === 'yearly'
-                ? calculateYearlySavings(packageForPlan(availablePackages, planId, 'monthly'), pkg)
+              const currency = product?.price.currency
+              const supportedCurrency: PricingCurrency | null = currency === 'USD' || currency === 'INR' ? currency : null
+              const approvedPrice = supportedCurrency
+                ? getApprovedSubscriptionPrice(planId, billingPeriod, supportedCurrency)
+                : null
+              const providerPriceApproved = Boolean(product && isApprovedProviderPrice(product.price.amountMicros, product.price.currency, approvedPrice))
+              const savings = billingPeriod === 'yearly' && supportedCurrency
+                ? calculateApprovedYearlySavings(planId, supportedCurrency)
                 : null
               const features = PLAN_COMPARISON_FEATURES.filter(row => featureIncluded(planId, row))
               const aiLimit = getAIRequestLimit(getPlanEntitlements(planId))
@@ -216,9 +200,10 @@ export default function SubscriptionPage() {
                 && subscriptionState?.billingPurchasesEnabled
                 && pkg
                 && product
-                && !offerNeedsReview,
+                && !offerNeedsReview
+                && providerPriceApproved,
               )
-              return <article key={planId} className="card" style={{ display: 'flex', flexDirection: 'column', minWidth: 0, padding: 18, border: isCurrentPlan ? '1px solid var(--primary)' : '1px solid var(--border)', boxShadow: isCurrentPlan ? '0 0 0 1px color-mix(in srgb, var(--primary) 18%, transparent)' : 'var(--shadow-sm)' }}>
+              return <article key={planId} className={`card kayven-plan-card${planId === 'pro' ? ' kayven-plan-card--featured' : ''}`} style={{ display: 'flex', flexDirection: 'column', minWidth: 0, padding: 18, border: isCurrentPlan ? '1px solid var(--primary)' : '1px solid var(--border)', boxShadow: isCurrentPlan ? '0 0 0 1px color-mix(in srgb, var(--primary) 18%, transparent)' : 'var(--shadow-sm)' }}>
                 <div style={{ display: 'flex', alignItems: 'start', justifyContent: 'space-between', gap: 8 }}>
                   <div>
                     <h3 style={{ margin: 0, color: 'var(--text)', fontSize: 19 }}>{plan.displayName}</h3>
@@ -228,13 +213,14 @@ export default function SubscriptionPage() {
                 </div>
 
                 <div style={{ minHeight: 78, marginTop: 18 }} aria-live="polite">
-                  {product && !offerNeedsReview
-                    ? <><strong style={{ display: 'block', color: 'var(--text)', fontSize: 27, letterSpacing: '-.03em' }}>{product.price.formattedPrice}</strong><span style={{ color: 'var(--muted)', fontSize: 12 }}>{billingPeriod === 'monthly' ? 'charged monthly' : 'total charged yearly'}</span></>
+                  {approvedPrice !== null && supportedCurrency
+                    ? <><strong style={{ display: 'block', color: 'var(--text)', fontSize: 27, letterSpacing: '-.03em' }}>{formatSubscriptionPrice(approvedPrice, supportedCurrency)}</strong><span style={{ color: 'var(--muted)', fontSize: 12 }}>{billingPeriod === 'monthly' ? 'charged monthly' : 'full amount charged yearly'}</span></>
                     : <><strong style={{ display: 'block', color: 'var(--muted)', fontSize: 17 }}>{offerNeedsReview ? 'Offer unavailable' : revenueCat.loading ? 'Loading price…' : 'Price unavailable'}</strong><span style={{ color: 'var(--muted)', fontSize: 12 }}>{offerNeedsReview ? 'This offer is not available right now.' : priceUnavailableMessage(revenueCat.loading, revenueCat.error, revenueCat.configured, Boolean(revenueCat.offering))}</span></>}
-                  {savings && product && !offerNeedsReview && <p style={{ margin: '6px 0 0', color: 'var(--green)', fontSize: 12, fontWeight: 700 }}>Save {savings.percent}% ({savings.amount} vs 12 monthly charges)</p>}
+                  {savings && supportedCurrency && <p style={{ margin: '6px 0 0', color: 'var(--green)', fontSize: 12, fontWeight: 700 }}>Save {savings.percent}% ({formatSubscriptionPrice(savings.amount, supportedCurrency)} vs 12 monthly payments)</p>}
                 </div>
 
-                <p style={{ margin: '0 0 10px', color: 'var(--muted)', fontSize: 12 }}>Billed {billingPeriod === 'monthly' ? 'monthly' : 'yearly'}{billingPeriod === 'yearly' && product ? ` · ${product.price.formattedPrice} due today` : ''}. Review the provider’s final renewal terms and any applicable taxes before paying.</p>
+                <p style={{ margin: '0 0 10px', color: 'var(--muted)', fontSize: 12 }}>{billingPeriod === 'yearly' && approvedPrice !== null && supportedCurrency ? `${formatSubscriptionPrice(approvedPrice, supportedCurrency)} is due upfront each year.` : 'Billed monthly.'} Applicable taxes are shown at checkout.</p>
+                {product && !providerPriceApproved && <p role="status" style={{ margin: '0 0 10px', color: 'var(--orange)', fontSize: 12 }}>Checkout is unavailable until provider pricing matches Kayven’s approved price.</p>}
 
                 <ul style={{ display: 'grid', gap: 8, margin: '0 0 18px', padding: 0, listStyle: 'none', color: 'var(--text-2)', fontSize: 13 }}>
                   {features.map(row => <li key={row.id} style={{ display: 'flex', gap: 8, alignItems: 'start' }}><span aria-hidden="true" style={{ color: 'var(--green)', fontWeight: 900 }}>✓</span><span>{row.label}</span></li>)}
@@ -242,12 +228,12 @@ export default function SubscriptionPage() {
                 </ul>
 
                 <button type="button" disabled={!canPurchase || purchaseState === 'processing'} onClick={() => {
-                  if (!pkg || !product || offerNeedsReview) return
+                  if (!pkg || !product || offerNeedsReview || !providerPriceApproved) return
                   setSelectedPackage(pkg)
                   setPurchaseState('review')
                   setPurchaseError('')
                 }} style={{ minHeight: 46, marginTop: 'auto', padding: '11px 14px', border: 0, borderRadius: 12, background: isCurrentPlan ? 'var(--card2)' : canPurchase ? 'var(--primary)' : 'var(--card2)', color: canPurchase && !isCurrentPlan ? 'var(--primary-contrast)' : 'var(--muted)', font: 'inherit', fontSize: 14, fontWeight: 800, cursor: canPurchase ? 'pointer' : 'not-allowed' }}>
-                  {isCurrentPlan ? 'Current plan' : statusVerified && currentPlanId !== 'free' ? 'Plan changes unavailable' : offerNeedsReview ? 'Offer unavailable' : !pkg ? revenueCat.loading ? 'Loading price…' : 'Unavailable right now' : !subscriptionState?.billingPurchasesEnabled ? 'Purchases unavailable' : 'Review purchase'}
+                  {isCurrentPlan ? 'Current plan' : statusVerified && currentPlanId !== 'free' ? 'Plan changes unavailable' : offerNeedsReview ? 'Offer unavailable' : product && !providerPriceApproved ? 'Pricing setup required' : !pkg ? revenueCat.loading ? 'Loading price…' : 'Unavailable right now' : !subscriptionState?.billingPurchasesEnabled ? 'Purchases unavailable' : 'Review purchase'}
                 </button>
                 {statusVerified && currentPlanId !== 'free' && !isCurrentPlan && <p style={{ margin: '8px 0 0', color: 'var(--muted)', fontSize: 11, lineHeight: 1.4 }}>Plan changes are disabled until the provider’s upgrade/downgrade behavior is verified.</p>}
               </article>
@@ -274,22 +260,31 @@ export default function SubscriptionPage() {
           <p style={{ margin: '11px 2px 0', color: 'var(--muted)', fontSize: 12, lineHeight: 1.5 }}>Prices reflect the options available for your account and selected billing period. Final renewal terms and any applicable taxes are shown before payment.</p>
         </section>
 
+        <section className="kayven-addons-entry" aria-labelledby="optional-services-heading">
+          <div>
+            <span className="kayven-addons-entry__eyebrow">PERSONALIZE YOUR PLAN</span>
+            <h2 id="optional-services-heading">Care that goes further</h2>
+            <p>Explore optional coaching and health services, separate from your membership.</p>
+          </div>
+          <Link href="/subscription/add-ons" className="kayven-addons-entry__link">Explore services <span aria-hidden="true">→</span></Link>
+        </section>
+
         <section aria-labelledby="comparison-heading" style={{ marginTop: 28 }}>
           <h2 id="comparison-heading" style={{ margin: '0 0 10px', color: 'var(--text)', fontSize: 20 }}>Compare features</h2>
           <div className="card comparison-table-wrap" role="region" aria-label="Plan feature comparison, scroll horizontally for all plans" tabIndex={0} style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', minWidth: 640, borderCollapse: 'collapse', color: 'var(--text)', fontSize: 13 }}>
               <thead><tr>
                 <th scope="col" style={{ padding: '13px 14px', textAlign: 'left', borderBottom: '1px solid var(--border)' }}>Feature</th>
-                {(['free', ...PAID_PLAN_IDS] as PlanId[]).map(planId => <th key={planId} scope="col" style={{ padding: '13px 10px', textAlign: 'center', borderBottom: '1px solid var(--border)' }}>{PLANS[planId].displayName}</th>)}
+                {(['free', ...SUBSCRIPTION_PLAN_IDS] as PlanId[]).map(planId => <th key={planId} scope="col" style={{ padding: '13px 10px', textAlign: 'center', borderBottom: '1px solid var(--border)' }}>{PLANS[planId].displayName}</th>)}
               </tr></thead>
               <tbody>
                 {PLAN_COMPARISON_FEATURES.map(row => <tr key={row.id}>
                   <th scope="row" style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 600, borderBottom: '1px solid var(--border)' }}>{row.label}</th>
-                  {(['free', ...PAID_PLAN_IDS] as PlanId[]).map(planId => <td key={planId} style={{ padding: '12px 10px', textAlign: 'center', borderBottom: '1px solid var(--border)', color: featureIncluded(planId, row) ? 'var(--green)' : 'var(--muted)' }}>{featureIncluded(planId, row) ? <span role="img" aria-label="Included">✓</span> : <span role="img" aria-label="Not included">—</span>}</td>)}
+                  {(['free', ...SUBSCRIPTION_PLAN_IDS] as PlanId[]).map(planId => <td key={planId} style={{ padding: '12px 10px', textAlign: 'center', borderBottom: '1px solid var(--border)', color: featureIncluded(planId, row) ? 'var(--green)' : 'var(--muted)' }}>{featureIncluded(planId, row) ? <span role="img" aria-label="Included">✓</span> : <span role="img" aria-label="Not included">—</span>}</td>)}
                 </tr>)}
                 <tr>
                   <th scope="row" style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 600 }}>AI Coach requests / month</th>
-                  {(['free', ...PAID_PLAN_IDS] as PlanId[]).map(planId => {
+                  {(['free', ...SUBSCRIPTION_PLAN_IDS] as PlanId[]).map(planId => {
                     const limit = getAIRequestLimit(getPlanEntitlements(planId))
                     return <td key={planId} style={{ padding: '12px 10px', textAlign: 'center', borderBottom: '1px solid var(--border)' }}>{limit === null ? 'Unlimited' : limit}</td>
                   })}
